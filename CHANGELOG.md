@@ -6,10 +6,15 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Added
 
+- Auto now wires buttons, switches, knobs, light and temperature sensors, analog sensor modules, RGB LEDs, buzzers and 7-segment digits to the board, so dropping one gives a circuit you can press and turn in Simulate. Gas sensors stay unwired on 3.3 V boards, because their outputs reach 5 V.
+- Asking for a part by its full name gets that part; "DIP switch 4 position" used to place the 2 position one.
+- MicroPython on ESP32 boards takes pins above GPIO 29; `Pin(42)` used to fail with "invalid pin".
+- Auto now wires the data, clock and select pins of SPI screens and chips on ESP32 boards, so the starter program drives them.
 - While a circuit runs, a change to the code takes effect as soon as you stop typing. A line that does not compile yet leaves the old program running.
 - The trimmer on the contrast pin of a character LCD starts where the letters can be read. Before, it started half way and the screen stayed blank until you turned it.
 - The program written for an OLED or an LCD with an I2C backpack now writes on the screen. Before, it only listed the bus and the screen stayed blank.
 - The KY-038 sound sensor and the JSN-SR04T distance sensor work in the simulator.
+- SH1106 screens work from C++ with Adafruit_SH110X, and their starter program writes on them.
 - The photo check rings places on a perfboard where a bridge seems to have a gap, or where solder seems to join two nets, and lists them first. It compares colours, so it is a pointer and not a test.
 - The demo gallery has 26 circuits in five groups, from a voltage divider to ESP32 sensors, and `examples/` has eight more projects.
 - A board dropped with a part no longer hangs its antenna or USB socket over the edge, and an ESP32 board feeding a sensor no longer warns that nothing supplies it.
