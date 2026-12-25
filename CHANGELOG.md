@@ -6,6 +6,8 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Added
 
+- Command search copies the wire list to the clipboard.
+- All steps before the current one can be ticked at once.
 - The Part panel copies a pinout to the clipboard.
 - A saved version can be opened as a new project.
 - Three or more selected parts can be spaced evenly across or down.
@@ -71,6 +73,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Changed
 
+- Text and button sizes keep to one scale, and the delete buttons in the Nets panel line up.
 - The board size in the status bar opens the board settings.
 - A message stays while the pointer is on it.
 - A click on the share link selects all of it.
