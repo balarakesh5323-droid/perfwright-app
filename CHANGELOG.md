@@ -4,6 +4,24 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-25
+
+### Changed
+
+- A new interface built around four modes, Design, Code, Simulate and Build, with layouts for wide screens, tablets and phones.
+
+## [2.21.0] - 2026-12-25
+
+### Added
+
+- On a tablet, Build mode keeps previous, done and next in a bar at the bottom of the screen.
+
+## [2.20.0] - 2026-12-25
+
+### Changed
+
+- A tablet held upright shows the board across the whole width with the panel under it.
+
 ## [2.19.0] - 2026-12-25
 
 ### Changed

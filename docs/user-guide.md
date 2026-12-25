@@ -38,7 +38,7 @@ Above the board are six stages: Parts, Wiring, Checks, Simulate, Solder and Test
 
 ## On a phone or tablet
 
-On a small screen the board is on top and one panel at a time opens below it. The tabs are at the bottom. Tap the open tab again to give the board all the room. Swipe the toolbar sideways for the buttons that do not fit.
+On a small screen the board is on top and one panel at a time opens below it. The tabs are at the bottom. Tap the open tab again to give the board all the room. Swipe the toolbar sideways for the buttons that do not fit. A tablet held upright is laid out the same way, with a deeper panel and the parts in five columns.
 
 | To | Do |
 |---|---|
@@ -47,6 +47,8 @@ On a small screen the board is on top and one panel at a time opens below it. Th
 | Move a part | Tap it, then drag it |
 | Join two pins | Zoom in until the pins are easy to hit, then tap one and the other |
 | Rotate, duplicate or remove a part | Tap it and open **Part** |
+
+On a tablet, **Build** keeps previous, done and next in a bar along the bottom of the screen.
 
 Build a board on the computer, then open the project file on the phone and follow **Build** at the bench.
 
