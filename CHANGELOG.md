@@ -63,6 +63,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Changed
 
+- The board size in the status bar opens the board settings.
+- A message stays while the pointer is on it.
+- A click on the share link selects all of it.
+- The zoom buttons name their keys.
+- Enter in the board size boxes applies the size.
+- Resetting the build steps takes a second press.
 - Enter in the block name box saves the block.
 - Clicking the net, error or wiring count in the status bar opens its panel.
 - Ctrl K shows the keys of the actions for the selected part.
@@ -85,6 +91,8 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Fixed
 
+- Build with an empty description box does nothing instead of showing an error.
+- The view buttons report which one is on.
 - The start gallery says "1 part", not "1 parts".
 - Escape in a value or net name field puts the old text back.
 - A saved version with one part says "1 part".
