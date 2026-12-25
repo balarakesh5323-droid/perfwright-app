@@ -4,10 +4,43 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-25
+
+### Added
+
+- Right-click a finding in Checks to ignore it, or every finding of its kind. Ignored ones are saved with the project and can be restored.
+
+## [2.2.4] - 2026-12-25
+
+### Fixed
+
+- "Smallest board" and auto-place could leave the microcontroller or a display hanging over the edge.
+
+## [2.2.3] - 2026-12-25
+
+### Fixed
+
+- While only the board showed, windows such as the shortcut list lost their title bar.
+
+## [2.2.2] - 2026-12-25
+
+### Fixed
+
+- A click that moved a pixel or two was ignored, so selecting a part took several tries.
+
+## [2.2.1] - 2026-12-25
+
+### Fixed
+
+- "Only the board" showed an empty strip instead of the board.
+
 ### Added
 
 - Every board on a design keeps its own program. The editor has a list to pick whose is shown, and older files open as before.
 - All boards with a program run together on one clock, however many there are. A breakpoint on one stops them all.
+- A read-only log beside the code lists what started, stopped and was printed, for every board.
+- A warning stays up while the work cannot be saved, and the status bar says when you are offline.
+- A file that cannot be opened is named, with a note that the open project did not change.
 
 ## [2.2.0] - 2026-12-25
 
