@@ -6,6 +6,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Added
 
+- The serial output can be saved as a text file.
 - The status bar names the hole under the pointer.
 - Selected resistors, capacitors, diodes or LEDs can be given one value together.
 - Selected parts can be aligned left or by their tops.
@@ -91,6 +92,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Fixed
 
+- The routing summary says "1 solder bridge", not "1 solder bridges".
 - Build with an empty description box does nothing instead of showing an error.
 - The view buttons report which one is on.
 - The start gallery says "1 part", not "1 parts".
