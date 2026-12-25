@@ -6,6 +6,13 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Added
 
+- The Part panel copies a pinout to the clipboard.
+- A saved version can be opened as a new project.
+- Three or more selected parts can be spaced evenly across or down.
+- Command search selects every part on a net.
+- N in Build mode goes to the next step that is not done.
+- The arrow keys in the serial send box bring back earlier lines.
+- The serial output can be cleared.
 - The serial output can be saved as a text file.
 - The status bar names the hole under the pointer.
 - Selected resistors, capacitors, diodes or LEDs can be given one value together.

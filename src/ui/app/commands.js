@@ -28,6 +28,12 @@ function commands(q) {
           ['Align tops', 'y', 'arrow-up-from-line'],
         ].map(([title, axis, icon]) => ({ group: 'Part', title, icon, run: () => align(axis) }))
       : []),
+    ...(picked().length > 2
+      ? [
+          ['Space evenly across', 'x'],
+          ['Space evenly down', 'y'],
+        ].map(([title, axis]) => ({ group: 'Part', title, icon: 'layout-grid', run: () => spread(axis) }))
+      : []),
     // only when asked for: a whole board would bury the other commands
     ...(q.trim()
       ? doc.parts.map(p => ({
@@ -47,6 +53,14 @@ function commands(q) {
             setTab('nets');
             showNet(net.name);
           },
+        }))
+      : []),
+    ...(q.trim()
+      ? doc.nets.map(net => ({
+          group: 'On the board',
+          title: `Select the parts on ${net.name}`,
+          icon: 'layout-grid',
+          run: () => pick([...new Set(net.pins.map(id => id.split('.')[0]))]),
         }))
       : []),
     { group: 'Board', title: 'Route board', icon: 'route', run: clickOn('route') },
