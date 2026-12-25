@@ -6,6 +6,10 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Added
 
+- The status bar names the hole under the pointer.
+- Selected resistors, capacitors, diodes or LEDs can be given one value together.
+- Selected parts can be aligned left or by their tops.
+- L locks or frees all the selected parts.
 - Ctrl K can select every part of the same kind as the selected one.
 - "Copy the parts list" in Ctrl K puts the BOM on the clipboard.
 - Ctrl K finds nets by name or pin and marks them on the board.
@@ -59,13 +63,13 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Changed
 
+- Enter in the block name box saves the block.
 - Clicking the net, error or wiring count in the status bar opens its panel.
 - Ctrl K shows the keys of the actions for the selected part.
 - Clicking the project name selects it, ready to be typed over.
 - The zoom buttons turn off when the board cannot go closer or farther.
 - Deleting a saved block takes a second press, like projects and versions.
 - The browser tab is named after the open project.
-- The project list opens with the search box ready, and Enter opens the first match.
 - The project list opens with the search box ready, and Enter opens the first match.
 - The Nets panel names each pin.
 - `Page Up` and `Page Down` move a page in the `Ctrl K` list, `Ctrl Home` and `Ctrl End` go to its ends.
@@ -81,6 +85,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Fixed
 
+- The start gallery says "1 part", not "1 parts".
 - Escape in a value or net name field puts the old text back.
 - A saved version with one part says "1 part".
 - The shortcut list shows the redo, paste and search keys, and the desktop ones.

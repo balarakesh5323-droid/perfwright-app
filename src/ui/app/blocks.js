@@ -85,7 +85,7 @@ const starter = text => {
 };
 let doomedBlock = null;
 const blockList = () =>
-  `<div class="count">Blocks</div>${blocks.map((b, i) => `<div class="blk"><button data-block="${i}">${ic('blocks')}<span>${esc(b.name)}<small>${b.doc.parts.length} parts</small></span></button>${doomedBlock === i ? `<button class="danger" data-unblock="${i}">Delete for good</button>` : `<button class="sq" data-unblock="${i}" title="Delete" aria-label="Delete ${esc(b.name)}">${ic('trash-2')}</button>`}</div>`).join('')}${STARTERS.map(([n], i) => `<div class="blk"><button data-starter="${i}">${ic('blocks')}<span>${n}<small>ready made</small></span></button></div>`).join('')}<p class="fine">Select parts by dragging a box around them, then save them as a block.</p><div class="count">Parts</div>`;
+  `<div class="count">Blocks</div>${blocks.map((b, i) => `<div class="blk"><button data-block="${i}">${ic('blocks')}<span>${esc(b.name)}<small>${plural(b.doc.parts.length, 'part')}</small></span></button>${doomedBlock === i ? `<button class="danger" data-unblock="${i}">Delete for good</button>` : `<button class="sq" data-unblock="${i}" title="Delete" aria-label="Delete ${esc(b.name)}">${ic('trash-2')}</button>`}</div>`).join('')}${STARTERS.map(([n], i) => `<div class="blk"><button data-starter="${i}">${ic('blocks')}<span>${n}<small>ready made</small></span></button></div>`).join('')}<p class="fine">Select parts by dragging a box around them, then save them as a block.</p><div class="count">Parts</div>`;
 function blockClick(e) {
   const b = e.target.closest('button')?.dataset;
   if (!b) return false;
@@ -104,9 +104,17 @@ function blockClick(e) {
   } else return false;
   return true;
 }
+// one value for all, where every selected part has a value that counts
+const groupValue = () => {
+  const parts = doc.parts.filter(p => picked().includes(p.ref));
+  if (!parts.every(takesValue)) return '';
+  const shared = parts.every(p => p.value === parts[0].value) ? parts[0].value || '' : '';
+  return `<label class="field">Value for all<input id="groupvalue" value="${esc(shared)}" placeholder="330, 4.7k, 100u"></label>`;
+};
 const groupPanel =
-  () => `<h3>${picked().length} parts selected</h3><p class="fine">${picked().join(', ')}</p><div class="labform"><label>Save as a block<input id="blockname" maxlength="40" placeholder="Motor driver"></label></div>
+  () => `<h3>${picked().length} parts selected</h3><p class="fine">${picked().join(', ')}</p>${groupValue()}<div class="labform"><label>Save as a block<input id="blockname" maxlength="40" placeholder="Motor driver"></label></div>
   <div class="row"><button class="primary" data-g-save>${ic('blocks')}Save block</button><button data-g-dup>${ic('copy')}Duplicate</button><button data-g-rm>${ic('trash-2')}Remove</button></div>
+  <div class="row"><button data-g-left>${ic('arrow-left')}Align left</button><button data-g-top>${ic('arrow-up-from-line')}Align tops</button></div>
   <p class="fine">Drag any of them or use the arrow keys to move them all. <kbd>Shift</kbd> + click adds or drops a part, <kbd>Ctrl</kbd> + <kbd>C</kbd> and <kbd>V</kbd> also work between projects.</p>`;
 const duplicatePicked = () => {
   const refs = picked(),
@@ -117,6 +125,8 @@ function groupPanelClick(e) {
   if (e.target.closest('[data-g-save]')) saveBlock($('blockname').value);
   else if (e.target.closest('[data-g-dup]')) duplicatePicked();
   else if (e.target.closest('[data-g-rm]')) removePicked();
+  else if (e.target.closest('[data-g-left]')) align('x');
+  else if (e.target.closest('[data-g-top]')) align('y');
   else return false;
   return true;
 }
@@ -192,6 +202,11 @@ function shift(dx, dy) {
     toast('They do not all fit there.', true);
   }
 }
+function align(axis) {
+  const d = alignGroup(doc, cat, picked(), axis);
+  if (d) commitMoved(d);
+  else toast('They do not fit in one line there.', true);
+}
 function turn(turns) {
   const d = turnGroup(doc, cat, picked(), turns);
   if (d) commitMoved(d);
@@ -237,9 +252,16 @@ function groupKey(e) {
     shift((view === 'bottom' ? -step[0] : step[0]) * by, step[1] * by);
     return true;
   }
+  if (actionOf(e) === 'lock') {
+    commit(lockGroup(doc, picked()));
+    return true;
+  }
   if (actionOf(e) === 'rotate' && view !== 'schematic') {
     turn(e.shiftKey ? 3 : 1);
     return true;
   }
   return false;
 }
+$('panel').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.id === 'blockname') saveBlock(e.target.value);
+});

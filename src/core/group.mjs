@@ -1,7 +1,7 @@
 // Working on several parts at once: move, copy, and keep a group as a reusable block.
 // A block is a small document of its own, with the parts moved to the top left.
 import { shareMeasured } from './measured.mjs';
-import { newDoc, nextRef, bodyRect, removePart, shifted } from './doc.mjs';
+import { newDoc, nextRef, bodyRect, removePart, shifted, pinHoles } from './doc.mjs';
 import { clone } from './util.mjs';
 import { isGround, isSupply } from './names.mjs';
 import { sharePinouts } from './pinout.mjs';
@@ -153,3 +153,25 @@ export const partsInside = (doc, cat, a, b) => {
     })
     .map(p => p.ref);
 };
+// locks them all; when every one is locked already, frees them
+export function lockGroup(doc, refs) {
+  const d = clone(doc),
+    chosen = d.parts.filter(p => refs.includes(p.ref)),
+    free = chosen.every(p => p.fixed);
+  for (const p of chosen)
+    if (free) delete p.fixed;
+    else p.fixed = true;
+  return d;
+}
+// Puts the parts on the column ('x') or row ('y') of the first one there. Returns null when two would
+// collide, or a part sits on the case.
+export function alignGroup(doc, cat, refs, axis) {
+  const d = clone(doc),
+    chosen = d.parts.filter(p => refs.includes(p.ref));
+  if (chosen.some(p => p.onCase)) return null;
+  // a turned part reaches back from pin 1, so the leftmost or topmost pin is what lines up
+  const edges = chosen.map(p => Math.min(...pinHoles(p, cat).map(h => h[axis]))),
+    at = Math.min(...edges);
+  chosen.forEach((p, i) => (p[axis] += at - edges[i]));
+  return chosen.every(p => fits({ ...d, parts: d.parts.filter(q => q !== p) }, cat, p)) ? d : null;
+}

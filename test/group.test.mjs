@@ -1,12 +1,21 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { newDoc, withRoutes } from '../src/core/doc.mjs';
+import { newDoc, withRoutes, pinHoles } from '../src/core/doc.mjs';
 import { cat } from './helpers.mjs';
 import { generate } from '../src/core/recipes.mjs';
 import { drc, lvs, erc } from '../src/core/checks.mjs';
 import { route } from '../src/core/route.mjs';
 import { parseProject } from '../src/core/project.mjs';
-import { extract, insertBlock, moveGroup, partsInside, removeGroup, turnGroup } from '../src/core/group.mjs';
+import {
+  extract,
+  insertBlock,
+  moveGroup,
+  partsInside,
+  removeGroup,
+  turnGroup,
+  lockGroup,
+  alignGroup,
+} from '../src/core/group.mjs';
 const blink = generate('555 blinker 2 Hz', cat).doc,
   all = blink.parts.map(p => p.ref);
 const sound = d => {
@@ -80,4 +89,55 @@ test('a selection turns as one piece and keeps its connections', () => {
     d.parts.map(p => (p.rot || 0) % 4),
   );
   assert.equal(turnGroup(newDoc(10, 10), cat, ['R1']), null);
+});
+
+test('several parts are locked together, and freed when all of them already are', () => {
+  const one = lockGroup(blink, [all[0]]),
+    both = lockGroup(one, all.slice(0, 2));
+  assert.deepEqual(
+    both.parts.slice(0, 3).map(p => !!p.fixed),
+    [true, true, false],
+  );
+  assert.deepEqual(
+    lockGroup(both, all.slice(0, 2))
+      .parts.slice(0, 2)
+      .map(p => !!p.fixed),
+    [false, false],
+  );
+});
+
+test('parts line up on the leftmost or topmost, or not at all', () => {
+  const d = newDoc(30, 20);
+  d.parts.push({ ref: 'U1', id: 'ne555', x: 2, y: 2, rot: 0 }, { ref: 'U2', id: 'ne555', x: 12, y: 9, rot: 0 });
+  assert.deepEqual(
+    alignGroup(d, cat, ['U1', 'U2'], 'x').parts.map(p => [p.x, p.y]),
+    [
+      [2, 2],
+      [2, 9],
+    ],
+  );
+  assert.deepEqual(
+    alignGroup(d, cat, ['U1', 'U2'], 'y').parts.map(p => [p.x, p.y]),
+    [
+      [2, 2],
+      [12, 2],
+    ],
+  );
+  d.parts[1].y = 2;
+  assert.equal(alignGroup(d, cat, ['U1', 'U2'], 'x'), null);
+});
+
+test('turned parts line up by their pins, not by where pin 1 is', () => {
+  const d = newDoc(30, 20);
+  d.parts.push({ ref: 'U1', id: 'ne555', x: 2, y: 2, rot: 0 }, { ref: 'U2', id: 'ne555', x: 18, y: 14, rot: 2 });
+  const left = alignGroup(d, cat, ['U1', 'U2'], 'x'),
+    edge = ref =>
+      Math.min(
+        ...pinHoles(
+          left.parts.find(p => p.ref === ref),
+          cat,
+        ).map(h => h.x),
+      );
+  assert.equal(edge('U1'), 2);
+  assert.equal(edge('U2'), 2);
 });

@@ -16,7 +16,7 @@ export { bandNames, kindOf, ledColour, screenBox, artBody, thumb } from './art.m
 export { makeRunner, expected, sayVolts, testPlan, mismatch, findFault } from './bench.mjs';
 export { cutList, cutSheet, bareEnds, padName } from './cutlist.mjs';
 export { toBread, fromBread } from './breadmove.mjs';
-export { holeExists, breadRot } from './breadboard.mjs';
+export { holeExists, holeName, breadRot } from './breadboard.mjs';
 export * as CASE from './enclosure.mjs';
 export { toCase, toBoard, moveLead, jumperTo, addLead, dropLead, setLeadLength, withNewLeads } from './leads.mjs';
 export { boardOf, brainOf, speaks } from './boards.mjs';
@@ -51,7 +51,16 @@ export { makeZip } from './zip.mjs';
 export { DEMO_GROUPS, DEMOS, sentenceDemo } from './demos.mjs';
 export { exportNetlist, exportSpice, exportBom, exportShopping, exportWires, exportReport } from './exports.mjs';
 export { circuitHash, progress } from './flow.mjs';
-export { extract, insertBlock, moveGroup, removeGroup, partsInside, turnGroup } from './group.mjs';
+export {
+  extract,
+  insertBlock,
+  moveGroup,
+  removeGroup,
+  partsInside,
+  turnGroup,
+  lockGroup,
+  alignGroup,
+} from './group.mjs';
 export { guide, marksOf, spoken } from './guide.mjs';
 export { guidebook } from './guidebook.mjs';
 export { hpwl } from './layout.mjs';
