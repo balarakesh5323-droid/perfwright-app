@@ -6,6 +6,11 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Added
 
+- Ctrl K can select every part of the same kind as the selected one.
+- "Copy the parts list" in Ctrl K puts the BOM on the clipboard.
+- Ctrl K finds nets by name or pin and marks them on the board.
+- F8 and Shift F8 step through the findings and mark each on the board.
+- Plus and minus zoom the board, and 0 fits it.
 - Enter in the part search picks the first match, and Escape empties the box.
 - The DS1302 clock works in the simulator, with libraries and starter programs.
 - ADXL345 accelerometer and VL53L0X distance sensor work in the simulator, with libraries and starter programs.
@@ -54,6 +59,9 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Changed
 
+- Clicking the net, error or wiring count in the status bar opens its panel.
+- Ctrl K shows the keys of the actions for the selected part.
+- Clicking the project name selects it, ready to be typed over.
 - The zoom buttons turn off when the board cannot go closer or farther.
 - Deleting a saved block takes a second press, like projects and versions.
 - The browser tab is named after the open project.
@@ -73,6 +81,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Fixed
 
+- Escape in a value or net name field puts the old text back.
 - A saved version with one part says "1 part".
 - The shortcut list shows the redo, paste and search keys, and the desktop ones.
 - The status bar and the Projects box say "1 part", not "1 parts".

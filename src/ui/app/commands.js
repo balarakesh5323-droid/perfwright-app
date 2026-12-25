@@ -1,17 +1,27 @@
 // Command search (Ctrl+K): every action by name.
 
 const clickOn = id => () => $(id).click();
+// offered when the board has more than one of the selected part
+function selectAlike() {
+  const one = doc.parts.find(p => p.ref === selected),
+    same = one ? doc.parts.filter(p => p.id === one.id).map(p => p.ref) : [];
+  if (same.length < 2) return [];
+  const title = `Select every ${cat.get(one.id).name}`;
+  return [{ group: 'Part', title, icon: 'layout-grid', run: () => pick(same) }];
+}
 function commands(q) {
   const list = [
     ...(selected && doc.parts.some(p => p.ref === selected)
-      ? partActions(selected).map(([act, icon, title]) => ({
+      ? partActions(selected).map(([act, icon, title, key]) => ({
           group: 'Part',
           title: `${title} ${selected}`,
           words: act === 'Delete' ? 'delete erase' : '',
           icon,
+          keys: shownKey(key),
           run: () => partAction(act, selected),
         }))
       : []),
+    ...selectAlike(),
     // only when asked for: a whole board would bury the other commands
     ...(q.trim()
       ? doc.parts.map(p => ({
@@ -19,6 +29,18 @@ function commands(q) {
           title: `${p.ref} · ${cat.get(p.id).name}${p.value ? ' · ' + p.value : ''}`,
           icon: 'circuit-board',
           run: () => findPart(p.ref),
+        }))
+      : []),
+    ...(q.trim()
+      ? doc.nets.map(net => ({
+          group: 'On the board',
+          title: `Net ${net.name}`,
+          words: net.pins.join(' '),
+          icon: 'cable',
+          run: () => {
+            setTab('nets');
+            showNet(net.name);
+          },
         }))
       : []),
     { group: 'Board', title: 'Route board', icon: 'route', run: clickOn('route') },
@@ -70,7 +92,8 @@ function commands(q) {
       group: 'View',
       title,
       icon,
-      run: () => $('zoom').querySelector(`[data-z="${z}"]`).click(),
+      keys: z,
+      run: zoomTo(z),
     })),
     { group: 'Project', title: 'New project', icon: 'file-plus-2', run: newProject },
     { group: 'Project', title: 'Print the board at true size', icon: 'printer', keys: 'Ctrl P', run: printBoard },
@@ -121,6 +144,7 @@ function commands(q) {
       icon: 'copy',
       run: copyPicture,
     },
+    { group: 'Export', title: 'Copy the parts list', words: 'bom clipboard csv', icon: 'copy', run: copyPartsList },
     ...blocks.map(b => ({ group: 'Block', title: b.name, icon: 'blocks', run: () => placeBlock(b.doc) })),
     ...STARTERS.map(([n, t]) => ({ group: 'Block', title: n, icon: 'blocks', run: () => placeBlock(starter(t)) })),
     ...projectList(store)

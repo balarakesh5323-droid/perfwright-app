@@ -5,6 +5,7 @@ const KEYS = [
     'Anywhere',
     [
       ['Ctrl K', 'Search commands, parts and projects'],
+      ['F8', 'Next finding, Shift for the one before'],
       ['Ctrl ,', 'Settings'],
       ['Ctrl O', 'Projects'],
       ['Ctrl S', 'Save the project to a file'],
@@ -20,6 +21,8 @@ const KEYS = [
     'View',
     [
       ['Ctrl wheel', 'Zoom (or pinch)'],
+      ['+ −', 'Zoom in or out'],
+      ['0', 'Fit the board'],
       ['Middle drag', 'Pan'],
       ['Ctrl B', 'Parts library'],
       ['Ctrl Alt B', 'Side panel'],
@@ -123,6 +126,13 @@ document.addEventListener('keydown', e => {
       multi = [];
       setTool('select');
     }
+  }
+  // with Ctrl these keys are the browser's own zoom
+  const zoomKey = { '+': '+', '=': '+', '-': '-', 0: '0' }[e.key];
+  if (zoomKey && !e.ctrlKey && !e.metaKey && !e.altKey && view !== 'schematic') zoomTo(zoomKey)();
+  if (e.key === 'F8') {
+    e.preventDefault();
+    stepFinding(e.shiftKey ? -1 : 1);
   }
   const action = actionOf(e);
   if (TOOLBAR.some(t => t[0] === action)) setTool(action);
