@@ -53,6 +53,10 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Changed
 
+- The Nets panel names each pin.
+- `Page Up` and `Page Down` move a page in the `Ctrl K` list, `Ctrl Home` and `Ctrl End` go to its ends.
+- `Home` and `End` go to the ends of the right-click menu.
+- The browser asks before closing a board that could not be saved.
 - The export menu is grouped by kind of file.
 - Undo and Redo are greyed out when there is nothing to undo or redo.
 - `Shift` with an arrow key moves five holes.
@@ -63,6 +67,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Fixed
 
+- The shortcut list shows the redo, paste and search keys, and the desktop ones.
 - The status bar and the Projects box say "1 part", not "1 parts".
 - `Ctrl Z` undoes with Caps Lock on.
 - While a circuit runs, screens, voltages and other board drawings no longer cover the schematic. On the solder side, and for a screen wired off the board, no screen is drawn on the board; lit parts seen from below are marked where they sit.
