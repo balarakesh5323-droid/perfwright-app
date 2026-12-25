@@ -6,6 +6,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Added
 
+- Enter in the part search picks the first match, and Escape empties the box.
 - The DS1302 clock works in the simulator, with libraries and starter programs.
 - ADXL345 accelerometer and VL53L0X distance sensor work in the simulator, with libraries and starter programs.
 - The Projects box has a search field.
@@ -53,6 +54,11 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Changed
 
+- The zoom buttons turn off when the board cannot go closer or farther.
+- Deleting a saved block takes a second press, like projects and versions.
+- The browser tab is named after the open project.
+- The project list opens with the search box ready, and Enter opens the first match.
+- The project list opens with the search box ready, and Enter opens the first match.
 - The Nets panel names each pin.
 - `Page Up` and `Page Down` move a page in the `Ctrl K` list, `Ctrl Home` and `Ctrl End` go to its ends.
 - `Home` and `End` go to the ends of the right-click menu.

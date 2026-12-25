@@ -41,7 +41,10 @@ function persist() {
   showProject(ok);
   return ok;
 }
+const PAGE_TITLE = document.title;
 function showProject(ok = true) {
+  // several tabs of the app can be told apart by their boards
+  document.title = projectName() === UNTITLED ? PAGE_TITLE : `${projectName()} · Perfwright`;
   if (document.activeElement !== $('pname')) $('pname').value = projectName();
   $('psave').textContent = ok ? (project() ? 'Saved' : '') : 'Not saved';
   $('psave').classList.toggle('bad', !ok);
@@ -166,9 +169,15 @@ function showProjects() {
   $('projq').value = '';
   drawProjects();
   $('projects').showModal();
+  $('projq').focus();
 }
 $('projbtn').onclick = showProjects;
 $('projq').oninput = drawProjects;
+$('projq').onkeydown = e => {
+  if (e.key !== 'Enter') return;
+  e.preventDefault(); // the focus goes back to the projects button, which Enter would press again
+  $('projlist').querySelector('[data-open]')?.click();
+};
 $('projnew').onclick = () => {
   $('projects').close();
   newProject();

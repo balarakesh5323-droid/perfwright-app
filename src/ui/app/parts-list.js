@@ -79,6 +79,18 @@ $('q').oninput = () => {
   limit = 60;
   renderList();
 };
+// Enter takes the top match to the board; Escape empties the box
+$('q').onkeydown = e => {
+  if (e.key === 'Enter' && e.target.value.trim()) {
+    const top = $('plist').querySelector('.part');
+    if (top && top.dataset.id !== armed) top.click(); // a click on the armed part would drop it
+  }
+  if (e.key === 'Escape' && e.target.value) {
+    e.preventDefault();
+    e.target.value = '';
+    e.target.oninput();
+  }
+};
 function renderList() {
   const q = $('q').value.toLowerCase().trim(),
     g = GROUPS.find(x => x.k === catFilter),
