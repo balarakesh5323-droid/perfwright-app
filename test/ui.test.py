@@ -650,6 +650,14 @@ with sync_playwright() as p:
     pg.wait_for_timeout(150)
     check("a pin can be probed", "5.00 V" in pg.locator("#ov").inner_html())
     pg.screenshot(path=str(root / "dist" / "live.png"))
+    pg.click("#vbot")
+    pg.wait_for_selector("#stage #ov > circle[opacity]")
+    off = pg.evaluate(
+        """() => { const mid = e => { const r = e.getBoundingClientRect(); return r.x + r.width / 2; };
+                   return Math.abs(mid(document.querySelector('#ov > circle[opacity]')) - mid(document.querySelector('#stage [data-ref="D1"] .hit'))); }"""
+    )
+    check("seen from below, a lit LED glows where the LED is", off < 2, off)
+    pg.click("#vtop")
     pg.click('#tabs button[data-t="checks"]')
     pg.hover('#stage g[data-ref="R1"] circle[data-pin="R1.2"]', force=True)
     check("pointing at a pin traces its net", pg.locator("#trace circle").count() == 2)
@@ -1048,6 +1056,16 @@ with sync_playwright() as p:
     pg.fill("#csrc", pg.input_value("#csrc").replace("Hello", "Edited"))
     pg.wait_for_function("window.__pw.displays[0]?.device.lines()[0].startsWith('Edited')", timeout=30000)
     check("an edited text reaches the screen without pressing Run", True)
+    pg.click("#vsch")
+    pg.wait_for_timeout(300)  # a few frames of the running simulation
+    check("the schematic has no board overlay on it", pg.locator("#stage #ov").count() == 0)
+    check("the screen stays in the panel", pg.locator('#panel img[data-screen="M2"]').count() == 1)
+    pg.click("#vbot")
+    pg.wait_for_timeout(300)
+    check("a screen is not drawn on the solder side", pg.locator("#stage #ov image").count() == 0)
+    pg.click("#vtop")
+    pg.wait_for_selector("#stage #ov image")
+    check("the screen returns to the board", True)
     before = pg.input_value("#csrc")
     pg.fill("#csrc", before.replace('"Edited', '"Half'))
     pg.fill("#csrc", before.replace('"Edited', 'Half'))
@@ -1055,6 +1073,13 @@ with sync_playwright() as p:
     check("a half-typed line leaves the old program running", pg.evaluate("window.__pw.displays[0].device.lines()[0].startsWith('Edited')"))
     pg.fill("#csrc", before)
     pg.screenshot(path=str(root / "dist" / "lcd.png"))
+    pg.evaluate(
+        """() => { const d = structuredClone(window.__pw.doc);
+                   Object.assign(d.parts.find(p => p.ref === 'M2'), { onCase: true, leads: {} }); window.__pw.doc = d; }"""
+    )
+    pg.wait_for_selector('#panel img[data-screen="M2"]')
+    pg.wait_for_timeout(300)
+    check("a screen wired off the board is not drawn on it", pg.locator("#stage #ov image").count() == 0)
     simulate("TM1637 with Arduino")
     pg.wait_for_function("window.__pw.displays[0]?.device.segments().some(Boolean)", timeout=30000)
     check("a TM1637 shows numbers", True)
@@ -2718,5 +2743,19 @@ with sync_playwright() as p:
     check("notes survive a reload", page.evaluate("window.__pw.doc.notes.length") == 1)
     check("Note tool: no console errors", not said, said[:3])
     writing.close()
+    # one file per feature in test/ui, each on a fresh page: run(page) and check()
+    for f in sorted((root / "test" / "ui").glob("*.py")):
+        fresh_window = b.new_context(viewport={"width": 1500, "height": 900}, accept_downloads=True)
+        fresh_window.grant_permissions(["clipboard-read", "clipboard-write"])
+        page, said = fresh_window.new_page(), []
+        page.on("console", lambda m: said.append(m.text) if m.type in ("error", "warning") else None)
+        page.on("pageerror", lambda e: said.append(str(e)))
+        page.goto((root / "dist" / "index.html").as_uri())
+        page.wait_for_selector("#stage svg")
+        page.keyboard.press("Escape")
+        scope = {"page": page, "check": check, "root": root}
+        exec(compile(f.read_text(), str(f), "exec"), scope)
+        check(f.stem + ": no console errors", not said, said[:3])
+        fresh_window.close()
 print(len(ok), "ok,", len(errs), "failed")
 sys.exit(1 if errs else 0)
