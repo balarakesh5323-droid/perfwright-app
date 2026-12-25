@@ -6,6 +6,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Added
 
+- The DS1302 clock works in the simulator, with libraries and starter programs.
 - ADXL345 accelerometer and VL53L0X distance sensor work in the simulator, with libraries and starter programs.
 - The Projects box has a search field.
 - Paste a project, a KiCad netlist or a schematic with `Ctrl V` to open it.
@@ -52,6 +53,9 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Changed
 
+- The export menu is grouped by kind of file.
+- Undo and Redo are greyed out when there is nothing to undo or redo.
+- `Shift` with an arrow key moves five holes.
 - Auto is off by default. Turn it on with its button; the choice is remembered.
 - A solder bridge is described as straight lines from corner to corner, not as a list of every pad.
 - The top bar stays on one line, the side panels are narrower at 1024 px, and a phone opens zoomed on the parts with Route in view.
@@ -59,6 +63,8 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Fixed
 
+- The status bar and the Projects box say "1 part", not "1 parts".
+- `Ctrl Z` undoes with Caps Lock on.
 - While a circuit runs, screens, voltages and other board drawings no longer cover the schematic. On the solder side, and for a screen wired off the board, no screen is drawn on the board; lit parts seen from below are marked where they sit.
 - The 1-channel relay module now works in Simulate: it shows whether the program has pulled it in.
 - On an ESP32 DevKit V1, Auto now feeds 5 V parts from the VIN pin. An I2C display or clock beside it was wired to 3.3 V and never answered.
