@@ -325,6 +325,42 @@ class Sht31 {
   }
 }
 
+// ---- SCD4x: CO2 in ppm, temperature and humidity, asked for with two byte commands and checked by a CRC ----
+class Co2 {
+  constructor(see) {
+    this.see = see;
+    this.out = [];
+    this.running = false;
+  }
+  start(write) {
+    if (write) this.got = [];
+  }
+  write(byte) {
+    this.got.push(byte);
+    if (this.got.length !== 2) return true;
+    const checked = value => {
+        const n = Math.max(0, Math.min(65535, Math.round(value)));
+        return [n >> 8, n & 255, crc8([n >> 8, n & 255])];
+      },
+      command = (this.got[0] << 8) | this.got[1];
+    this.out = [];
+    if (command === 0x21b1 || command === 0x21ac) this.running = true;
+    else if (command === 0x3f86) this.running = false;
+    else if (command === 0xe4b8) this.out = checked(this.running ? 0x8006 : 0x8000);
+    else if (command === 0x3682) this.out = [...checked(0x1234), ...checked(0x5678), ...checked(0x9abc)];
+    else if (command === 0xec05)
+      this.out = [
+        ...checked(this.see('co2')),
+        ...checked(((this.see('temperature') + 45) / 175) * 65535),
+        ...checked((this.see('humidity') / 100) * 65535),
+      ];
+    return true;
+  }
+  read() {
+    return this.out.shift() ?? 255;
+  }
+}
+
 // ---- BH1750: any measurement command, then two bytes of lux x 1.2 ----
 class Light {
   constructor(see) {
@@ -395,6 +431,181 @@ class Colour extends Registers {
   }
 }
 
+// ---- MPR121: twelve touch pads, one of them touched at a time ----
+class Touch extends Registers {
+  constructor(see) {
+    super(see);
+    this.reset();
+  }
+  reset() {
+    this.memory.fill(0);
+    this.memory[0x5d] = 0x24; // the library looks for this before anything else
+  }
+  set(at, byte) {
+    if (at === 0x80 && byte === 0x63) this.reset();
+    else this.memory[at] = byte;
+  }
+  sample() {
+    const running = this.memory[0x5e] & 0x3f,
+      pad = Math.round(this.see('pad'));
+    const status = running && pad >= 0 && pad < 12 ? 1 << pad : 0;
+    this.memory[0x00] = status & 255;
+    this.memory[0x01] = status >> 8;
+    for (let i = 0; i < 12; i++) {
+      const filtered = status & (1 << i) ? 500 : 700; // a finger takes charge away
+      this.memory[0x04 + 2 * i] = filtered & 255;
+      this.memory[0x05 + 2 * i] = filtered >> 8;
+      this.memory[0x1e + i] = 700 >> 2;
+    }
+  }
+}
+
+// ---- CCS811: air quality. A register is a box of its own here, so reading on does not reach the next one ----
+class AirQuality extends Registers {
+  constructor(see) {
+    super(see);
+    this.reset();
+  }
+  reset() {
+    this.running = false;
+    this.mode = 0;
+    this.index = 0;
+  }
+  // WAKE held high puts it to sleep, and then it does not answer
+  get asleep() {
+    return this.see.volts?.('!WAKE') > 2;
+  }
+  start(write) {
+    this.first = write;
+    this.index = 0;
+  }
+  write(byte) {
+    if (this.asleep) return false;
+    if (this.first) {
+      this.at = byte;
+      this.first = false;
+      this.index = 0;
+      if (byte === 0xf4) this.running = true; // start the program in the chip
+    } else if (this.at === 0x01) this.mode = byte;
+    else if (this.at === 0xff && ++this.index === 4) this.reset();
+    return true;
+  }
+  read() {
+    const i = this.index++;
+    const ready = this.running && this.mode & 0x70;
+    const status = 0x10 | (this.running ? 0x80 : 0) | (ready ? 0x08 : 0);
+    if (this.at === 0x00) return status;
+    if (this.at === 0x01) return this.mode;
+    if (this.at === 0x20) return 0x81;
+    if (this.at !== 0x02) return 0;
+    const eco2 = ready ? Math.round(this.see('eco2')) : 0,
+      tvoc = ready ? Math.round(this.see('tvoc')) : 0;
+    return [eco2 >> 8, eco2 & 255, tvoc >> 8, tvoc & 255, status, 0, 0, 0][i] ?? 0;
+  }
+}
+
+// ---- QMC5883P: a compass held level in the same field as the HMC5883L's, low byte first ----
+const QMC_PER_GAUSS = [1000, 2500, 3750, 15000];
+class Compass2 extends Registers {
+  constructor(see) {
+    super(see);
+    this.memory[0x00] = 0x80;
+  }
+  set(at, byte) {
+    if (at === 0x0b && byte & 0x80) {
+      this.memory.fill(0);
+      this.memory[0x00] = 0x80;
+    } else if (at) this.memory[at] = byte;
+  }
+  sample() {
+    if (!(this.memory[0x0a] & 3)) return; // suspended until a mode is set
+    const scale = QMC_PER_GAUSS[(this.memory[0x0b] >> 2) & 3],
+      heading = (this.see('heading') * Math.PI) / 180;
+    [0.2 * Math.cos(heading), 0.2 * Math.sin(heading), -0.4].forEach((gauss, i) => {
+      const count = Math.round(gauss * scale) & 0xffff;
+      this.memory[1 + 2 * i] = count & 255;
+      this.memory[2 + 2 * i] = count >> 8;
+    });
+    this.memory[0x09] = 1;
+  }
+}
+
+// ---- BNO055: the finished angles of an absolute orientation sensor, low byte first. No quaternions. ----
+class Orientation extends Registers {
+  constructor(see) {
+    super(see);
+    this.reset();
+  }
+  reset() {
+    this.memory.fill(0);
+    this.memory.set([0xa0, 0xfb, 0x32, 0x0f]); // chip, accelerometer, magnetometer and gyro names
+  }
+  set(at, byte) {
+    if (at === 0x3f && byte & 0x20) this.reset();
+    else if (at > 3) this.memory[at] = byte;
+  }
+  sample() {
+    const word = (at, value) => {
+      const n = Math.round(value) & 0xffff;
+      this.memory[at] = n & 255;
+      this.memory[at + 1] = n >> 8;
+    };
+    const roll = (this.see('roll') * Math.PI) / 180,
+      pitch = (this.see('pitch') * Math.PI) / 180;
+    // euler: heading, roll, pitch in sixteenths of a degree
+    word(0x1a, this.see('heading') * 16);
+    word(0x1c, this.see('roll') * 16);
+    word(0x1e, this.see('pitch') * 16);
+    // gravity and accelerometer, 100 steps to a m/s², standing still
+    const down = [-Math.sin(pitch), Math.sin(roll) * Math.cos(pitch), Math.cos(roll) * Math.cos(pitch)];
+    down.forEach((part, i) => {
+      word(0x08 + 2 * i, part * 981);
+      word(0x2e + 2 * i, part * 981);
+    });
+    this.memory[0x34] = Math.round(this.see('temperature')) & 255;
+    this.memory[0x35] = 0xff; // calibrated
+  }
+}
+
+// ---- LSM6DS3: accelerometer and gyro, low byte first ----
+class Inertial extends Registers {
+  constructor(see) {
+    super(see);
+    this.reset();
+  }
+  reset() {
+    this.memory.fill(0);
+    this.memory[0x0f] = 0x69;
+    this.memory[0x12] = 0x04; // the address moves on by itself
+  }
+  set(at, byte) {
+    if (at === 0x12 && byte & 1) this.reset();
+    else if (at !== 0x0f) this.memory[at] = byte;
+  }
+  sample() {
+    const xl = this.memory[0x10],
+      gy = this.memory[0x11];
+    const word = (at, value) => {
+      const n = Math.max(-32768, Math.min(32767, Math.round(value))) & 0xffff;
+      this.memory[at] = n & 255;
+      this.memory[at + 1] = n >> 8;
+    };
+    const roll = (this.see('roll') * Math.PI) / 180,
+      pitch = (this.see('pitch') * Math.PI) / 180;
+    const mg = [0.061, 0.488, 0.122, 0.244][(xl >> 2) & 3],
+      mdps = gy & 2 ? 4.375 : [8.75, 17.5, 35, 70][(gy >> 2) & 3];
+    word(0x20, (this.see('temperature') - 25) * 16);
+    // each half is off until it has a data rate
+    const g = xl >> 4 ? 1000 / mg : 0,
+      turn = gy >> 4 ? (this.see('turn') * 1000) / mdps : 0;
+    [0, 0, turn].forEach((value, i) => word(0x22 + 2 * i, value));
+    [-Math.sin(pitch), Math.sin(roll) * Math.cos(pitch), Math.cos(roll) * Math.cos(pitch)].forEach((part, i) =>
+      word(0x28 + 2 * i, part * g),
+    );
+    this.memory[0x1e] = 7;
+  }
+}
+
 // What the user can set: [name, label, lowest, highest, step, at the start]
 const TEMPERATURE = ['temperature', '°C', -20, 60, 0.5, 21],
   HUMIDITY = ['humidity', '% humidity', 0, 100, 1, 45],
@@ -445,6 +656,39 @@ export const SENSORS = [
     0x29,
     see => new Colour(see),
     ['red', 'green', 'blue'].map(c => [c, `${c} light`, 0, 255, 1, 128]),
+  ],
+  [
+    /^adafruit-mpr121$/,
+    'touch',
+    byPin(/^ADDR$/, 0x5a, 0x5a, 0x5b, 0x5c, 0x5d),
+    see => new Touch(see),
+    [['pad', 'pad touched, -1 for none', -1, 11, 1, -1]],
+  ],
+  [
+    /^adafruit-ccs811$/,
+    'gas',
+    0x5a,
+    see => new AirQuality(see),
+    [
+      ['eco2', 'ppm CO₂ (estimated)', 400, 8000, 50, 450],
+      ['tvoc', 'ppb VOC', 0, 1187, 1, 20],
+    ],
+  ],
+  [/^adafruit-qmc5883p$/, 'compass', 0x2c, see => new Compass2(see), [['heading', '° heading', 0, 359, 1, 0]]],
+  [
+    /^adafruit-bno055$/,
+    'orientation',
+    0x28,
+    see => new Orientation(see),
+    [['heading', '° heading', 0, 359, 1, 0], ...TILT.slice(0, 2), TEMPERATURE],
+  ],
+  [/^adafruit-lsm6ds3$/, 'motion', byPin(/^DO$/, 0x6a, 0x6a, 0x6b), see => new Inertial(see), [...TILT, TEMPERATURE]],
+  [
+    /^adafruit-scd4x$/,
+    'gas',
+    0x62,
+    see => new Co2(see),
+    [['co2', 'ppm CO₂', 400, 5000, 50, 600], TEMPERATURE, HUMIDITY],
   ],
   [/^adafruit-sht31$/, 'humidity', byPin(/^ADR$/, 0x44, 0x44, 0x45), see => new Sht31(see), [TEMPERATURE, HUMIDITY]],
 ].map(([test, kind, address, make, knobs]) => ({

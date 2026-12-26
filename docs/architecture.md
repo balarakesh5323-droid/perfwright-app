@@ -160,7 +160,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `i2c` | I2C for the emulated Arduino: the bus, displays and clocks |
 | `sensors` | I2C sensors for the emulated Arduino, down to their registers, so code for the real chip reads them |
 | `expanders` | I2C chips with pins of their own on the board: port expanders, EEPROMs and converters, down to their registers |
-| `converters` | Chips that hand a measured number to the Arduino bit by bit on a clock: MCP3008, MAX6675, MAX31855 and HX711 |
+| `converters` | Chips that hand a measured number to the Arduino bit by bit on a clock: MCP3008, MAX6675, MAX31855, HX711, 25LC256 and ADC0804 |
 | `listeners` | Finds the model of a part that follows the levels on its pins: displays and converters |
 | `onewire` | Sensors that share one signal wire with the Arduino: DHT11, DHT22 and DS18B20 |
 | `lcd` | The HD44780 controller of character displays: takes bytes, keeps the letters |

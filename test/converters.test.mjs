@@ -201,3 +201,69 @@ test('the sketches written for these parts run', () => {
   const { doc } = withBoard('ws2812b with Arduino', cat);
   assert.ok(run(doc, exportSketch(doc, cat).text, 0.7).nano.displays[0].device.colours.every(Boolean));
 });
+
+test('25LC256 keeps the byte that is written and gives it back', () => {
+  const doc = wired(
+    '25lc256 with Arduino',
+    { nCS: 'CS', SI: 'MOSI', SO: 'MISO', SCK: 'CLOCK', nWP: 'VCC', nHOLD: 'VCC' },
+    d => {
+      const nano = d.parts.find(p => p.id === 'arduino-nano');
+      for (const [name, net] of [
+        ['D10', 'CS'],
+        ['D11', 'MOSI'],
+        ['D12', 'MISO'],
+        ['D13', 'CLOCK'],
+      ])
+        d.nets.find(n => n.name === net).pins.push(`${nano.ref}.${cat.get(nano.id).pins.find(q => q.name === name).n}`);
+      return d;
+    },
+  );
+  const send = bytes =>
+    'digitalWrite(10, LOW); ' +
+    bytes.map(b => `shiftOut(11, 13, MSBFIRST, ${b});`).join(' ') +
+    ' digitalWrite(10, HIGH);';
+  const { said } = run(
+    doc,
+    setup(
+      '',
+      'pinMode(10, OUTPUT); pinMode(11, OUTPUT); pinMode(13, OUTPUT); pinMode(12, INPUT); digitalWrite(10, HIGH);' +
+        send([6]) +
+        send([2, 1, 0, 77]) +
+        'digitalWrite(10, LOW); shiftOut(11, 13, MSBFIRST, 3); shiftOut(11, 13, MSBFIRST, 1); shiftOut(11, 13, MSBFIRST, 0);' +
+        'Serial.println(shiftIn(12, 13, MSBFIRST)); digitalWrite(10, HIGH);',
+    ),
+    0.2,
+  );
+  assert.deepEqual(said.map(Number), [77]);
+});
+
+// a sentence's part with some of its pins on Nano pins, each a net of its own
+const onNano = (sentence, more, pins) =>
+  wired(sentence, more, d => {
+    const nano = d.parts.find(p => p.id === 'arduino-nano'),
+      part = d.parts[1];
+    const number = (id, name) => cat.get(id).pins.find(q => q.name === name).n;
+    for (const [name, at] of Object.entries(pins))
+      d.nets.push({ name: at, pins: [`${part.ref}.${number(part.id, name)}`, `${nano.ref}.${number(nano.id, at)}`] });
+    return d;
+  });
+
+test('ADC0804 converts on a pulse of WR and shows the number while RD is low', () => {
+  const bits = ['D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9'];
+  const doc = onNano(
+    'adc0804 with Arduino',
+    { nCS: 'GND', 'VIN-': 'GND', AGND: 'GND', 'VIN+': '2V5' },
+    { nWR: 'D10', nRD: 'D11', nINTR: 'D12', ...Object.fromEntries(bits.map((at, i) => [`DB${i}`, at])) },
+  );
+  const { said } = run(
+    doc,
+    setup(
+      '',
+      'pinMode(10, OUTPUT); pinMode(11, OUTPUT); digitalWrite(11, HIGH); digitalWrite(10, LOW); digitalWrite(10, HIGH);' +
+        'delay(1); Serial.println(digitalRead(12)); digitalWrite(11, LOW); delay(1); int v = 0;' +
+        'for (int i = 7; i >= 0; i--) v = v * 2 + digitalRead(2 + i); Serial.println(v);',
+    ),
+    0.2,
+  );
+  assert.deepEqual(said.map(Number), [0, 128]);
+});

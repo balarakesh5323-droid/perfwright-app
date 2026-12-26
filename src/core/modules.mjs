@@ -37,6 +37,21 @@ const MODULES = [
     [{ turn: { first: 'CLK', second: 'DT', common: 'GND', held: '+' } }, click('SW', { pin: 'GND', ohms: 0.1 })],
   ],
   [/^ec11-encoder$/, { turn: { first: 'A', second: 'B', common: 'C' } }],
+  // the LEDs share their plus with the button: COMMON to the supply lights a colour that is pulled low
+  [
+    /^sparkfun-encoder-breakout$/,
+    [
+      { turn: { first: 'A', second: 'B', common: 'C' } },
+      click('SWITCH', { pin: 'COMMON', ohms: 0.1 }),
+      {
+        lamps: [
+          ['red', 'COMMON', 'RED'],
+          ['green', 'COMMON', 'GREEN'],
+          ['blue', 'COMMON', 'BLUE'],
+        ],
+      },
+    ],
+  ],
   [
     /^keypad-4x4$/,
     { keys: { rows: ['R1', 'R2', 'R3', 'R4'], columns: ['C1', 'C2', 'C3', 'C4'], labels: '123A456B789C*0#D' } },

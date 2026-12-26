@@ -1,4 +1,4 @@
-// Chips that hand a measured number to the Arduino bit by bit on a clock: MCP3008, MAX6675, MAX31855 and HX711.
+// Converters and memory that trade bits with the Arduino: MCP3008, MAX6675, MAX31855, HX711, 25LC256 and ADC0804.
 // edge(pin, high) tells one that a pin changed. drive(pin, high) sets its data pin, null lets go of it.
 
 // MCP3008: a start bit, single or difference, three bits for the channel, then ten bits come back
@@ -93,6 +93,85 @@ class Hx711 {
   }
 }
 
+// 25LC256: 32 KB of SPI memory. Instruction, two address bytes, then data; a write ends when it is let go.
+class Eeprom {
+  constructor(_, { level, drive }) {
+    Object.assign(this, { level, drive });
+    this.bytes = new Uint8Array(32768).fill(0xff);
+    this.writable = false;
+    this.drive('SO', null);
+    this.idle();
+  }
+  idle() {
+    this.got = [];
+    this.shift = this.count = 0;
+    this.out = [];
+  }
+  // what goes out while the next byte comes in
+  answer() {
+    const [order] = this.got;
+    if (order === 0x05) return this.writable ? 2 : 0;
+    if (order === 0x03 && this.got.length >= 3) return this.bytes[this.address++ & 32767];
+    return null;
+  }
+  take(byte) {
+    this.got.push(byte);
+    const [order, high, low] = this.got;
+    if (this.got.length === 3) this.address = ((high << 8) | low) & 32767;
+    // a page of 64 bytes: writing past its end starts it again
+    if (order === 0x02 && this.got.length > 3 && this.writable && this.level('nWP') > 2) {
+      this.bytes[this.address] = byte;
+      this.address = (this.address & ~63) | ((this.address + 1) & 63);
+      this.wrote = true;
+    }
+    const next = this.answer();
+    this.out = next === null ? [] : [...Array(8).keys()].map(i => (next >> (7 - i)) & 1);
+  }
+  edge(pin, high) {
+    if (pin === 'nCS') {
+      if (!high) return this.idle();
+      if (this.got[0] === 0x06) this.writable = true;
+      if (this.got[0] === 0x04 || this.wrote) this.writable = false;
+      this.wrote = false;
+      this.drive('SO', null);
+      return;
+    }
+    if (pin !== 'SCK' || this.level('nCS') > 2 || this.level('nHOLD') < 2) return;
+    if (high) {
+      this.shift = ((this.shift << 1) | (this.level('SI') > 2 ? 1 : 0)) & 255;
+      if (++this.count % 8 === 0) this.take(this.shift);
+    } else if (this.out.length) this.drive('SO', this.out.shift() === 1);
+  }
+}
+
+// ADC0804: a low pulse on WR starts a conversion, INTR goes low when it is done, RD puts the eight bits out
+class Adc0804 {
+  constructor(_, { level, drive }) {
+    Object.assign(this, { level, drive });
+    this.code = 0;
+    this.drive('nINTR', true);
+    this.release();
+  }
+  release() {
+    for (let bit = 0; bit < 8; bit++) this.drive(`DB${bit}`, null);
+  }
+  edge(pin, high) {
+    if (pin === 'nWR' && !high) this.drive('nINTR', true);
+    if (this.level('nCS') > 2) return pin === 'nCS' ? this.release() : undefined;
+    if (pin === 'nWR' && high) {
+      // VREF/2 left open is half the supply, set by the chip itself
+      const full = 2 * this.level('VREF/2') || this.level('VCC');
+      this.code = Math.max(0, Math.min(255, Math.round(((this.level('VIN+') - this.level('VIN-')) / full) * 256)));
+      this.drive('nINTR', false);
+    }
+    if (pin === 'nRD') {
+      if (high) return this.release();
+      this.drive('nINTR', true);
+      for (let bit = 0; bit < 8; bit++) this.drive(`DB${bit}`, !!((this.code >> bit) & 1));
+    }
+  }
+}
+
 const knob = (name, label, min, max, step, usual) => ({ name, label, min, max, step, usual });
 export const CONVERTERS = [
   { test: /^mcp3008$/, Make: Mcp3008, supply: 'VDD', ground: 'DGND', driven: ['DOUT'] },
@@ -127,5 +206,13 @@ export const CONVERTERS = [
     ground: 'GND',
     driven: ['DAT'],
     knobs: [knob('weight', 'g', 0, 5000, 10, 500)],
+  },
+  { test: /^25lc256$/, Make: Eeprom, supply: 'VCC', ground: 'VSS', driven: ['SO'] },
+  {
+    test: /^adc0804$/,
+    Make: Adc0804,
+    supply: 'VCC',
+    ground: 'DGND',
+    driven: ['nINTR', 'DB0', 'DB1', 'DB2', 'DB3', 'DB4', 'DB5', 'DB6', 'DB7'],
   },
 ].map(model => ({ kind: 'converter', held: [], knobs: [], ...model }));

@@ -4,6 +4,17 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [3.0.35] - 2026-12-26
+
+### Added
+
+- Code can use the 25LC256 memory and the ADC0804 converter, and read the MPR121, CCS811, SCD4x, QMC5883P, BNO055 and LSM6DS3 sensors with `Wire`.
+- The SparkFun illuminated rotary encoder board turns, clicks and lights its three colours.
+
+### Changed
+
+- Fifteen modules are sized from their makers' PCB files. Ten of them were drawn as a bare pin header before, and the RFM9x LoRa board had the wrong outline.
+
 ## [3.0.34] - 2026-12-26
 
 ### Added

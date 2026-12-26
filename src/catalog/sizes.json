@@ -1212,26 +1212,6 @@
   },
   {
     "ids": [
-      "adafruit-bno055"
-    ],
-    "w": 27,
-    "d": 20,
-    "dy": -7.46,
-    "source": "https://www.adafruit.com/product/2472",
-    "note": "maker board size; pin row taken as 2.54 from a long edge"
-  },
-  {
-    "ids": [
-      "adafruit-rfm9x-lora"
-    ],
-    "w": 29,
-    "d": 25,
-    "dy": -9.96,
-    "source": "https://www.adafruit.com/product/3072",
-    "note": "maker board size; pin row taken as 2.54 from a long edge"
-  },
-  {
-    "ids": [
       "adafruit-tcs34725"
     ],
     "w": 20.44,
@@ -1909,19 +1889,12 @@
       "esp01",
       "sdcard-bo",
       "coin-holder-keystone-1067",
-      "adafruit-ina219",
       "gl5528",
       "ntc-mf52",
       "ssd1306-i2c-gnd-vcc",
       "ssd1306-i2c-vcc-gnd",
       "micro-sd-module",
-      "pca9685-servo-driver",
-      "sparkfun-max30105",
-      "adafruit-mcp4725",
-      "adafruit-max31855",
       "adafruit-hmc5883l",
-      "adafruit-as5600",
-      "sparkfun-ad8232",
       "hc-12",
       "max485-module",
       "uln2003-board",
@@ -1929,8 +1902,6 @@
       "sensor-board-4pin",
       "gy-bme280",
       "gy-bme280-3v3",
-      "adafruit-bme280",
-      "adafruit-bmp280-stemma-qt",
       "reed-switch-glass",
       "ds1307-tiny-rtc",
       "adafruit-ili9341-tft",
@@ -1943,7 +1914,6 @@
       "sparkfun-hx711",
       "nodemcu-devkit-1.0",
       "lm2596-module",
-      "adafruit-drv8871",
       "adafruit-max4466",
       "sparkfun-acs712",
       "sparkfun-soil-moisture"
@@ -2123,9 +2093,21 @@
   "unverified": true,
   "note": "no drawing with a length was read for these"
 },
-  {"ids": ["adafruit-aht20"], "w": 25.4, "d": 17.8, "dy": -6.36, "source": "https://makerlab-electronics.com/products/adafruit-aht20-temperature-and-humidity-sensor-breakout-board-stemma-qt-qwiic", "note": "board size from a reseller listing; pin row taken as 2.54 from a long edge"},
-  {"ids": ["adafruit-adxl345"], "w": 25, "d": 19, "dy": -6.96, "source": "https://www.rapidonline.com/adafruit-1231-adxl345-triple-axis-accelerometer-73-5332", "note": "board size from a distributor listing; pin row taken as 2.54 from a long edge"},
-  {"ids": ["adafruit-mpr121"], "w": 33, "d": 19, "dy": -6.96, "source": "https://www.melopero.com/?p=50897", "note": "board size from a reseller listing; pin row taken as 2.54 from a long edge"},
   {"ids": ["nokia-5110"], "w": 45, "d": 45, "dy": -19.96, "source": "https://sparkfun.com/products/retired/10773", "note": "45 x 45 board; pin row taken as 2.54 from one edge"},
-  {"ids": ["st7735-tft-18"], "w": 35, "d": 56, "dy": -25.46, "source": "https://funduinoshop.com/media/pdf/7c/25/56/F23109098.pdf", "note": "35 x 56 module; pin row taken as 2.54 from a short edge"}
+  {"ids": ["st7735-tft-18"], "w": 35, "d": 56, "dy": -25.46, "source": "https://funduinoshop.com/media/pdf/7c/25/56/F23109098.pdf", "note": "35 x 56 module; pin row taken as 2.54 from a short edge"},
+  {"ids": ["adafruit-aht20"], "w": 25.4, "d": 17.78, "dy": -6.35, "source": "https://github.com/adafruit/Adafruit-AHT20-PCB", "note": "measured in the maker's board file"},
+  {"ids": ["adafruit-adxl345"], "w": 24.13, "d": 19.05, "dy": -6.99, "source": "https://github.com/adafruit/Adafruit_ADXL345_PCB", "note": "measured in the maker's board file"},
+  {"ids": ["adafruit-mpr121"], "w": 33.02, "d": 19.18, "dy": -6.92, "source": "https://github.com/adafruit/Adafruit-MPR121-PCB", "note": "measured in the maker's board file"},
+  {"ids": ["adafruit-mcp4725"], "w": 25.4, "d": 17.78, "dy": -6.35, "source": "https://github.com/adafruit/Adafruit-MCP4725-PCB", "note": "measured in the maker's board file"},
+  {"ids": ["adafruit-max31855"], "w": 20.33, "d": 22.86, "dy": -9.41, "source": "https://github.com/adafruit/Adafruit-MAX31855-breakout-board", "note": "measured in the maker's board file"},
+  {"ids": ["adafruit-as5600"], "w": 25.4, "d": 17.78, "dy": -6.35, "source": "https://github.com/adafruit/Adafruit-AS5600-Magnetic-Angle-Sensor-PCB", "note": "measured in the maker's board file"},
+  {"ids": ["adafruit-bno055"], "w": 26.67, "d": 20.32, "dy": -8.89, "source": "https://github.com/adafruit/Adafruit-BNO055-Breakout-PCB", "note": "measured in the maker's board file"},
+  {"ids": ["adafruit-bmp280-stemma-qt"], "w": 25.4, "d": 17.78, "dy": -6.35, "source": "https://github.com/adafruit/Adafruit-BMP280-Breakout-PCB", "note": "measured in the maker's board file"},
+  {"ids": ["adafruit-bme280"], "w": 17.78, "d": 19.05, "dy": -6.99, "source": "https://github.com/adafruit/Adafruit-BME280-Breakout-PCB", "note": "measured in the maker's board file"},
+  {"ids": ["adafruit-ina219"], "w": 25.4, "d": 22.24, "dy": -8.33, "source": "https://github.com/adafruit/Adafruit-INA219-Current-Sensor-PCB", "note": "measured in the maker's board file"},
+  {"ids": ["adafruit-drv8871"], "w": 20.32, "d": 24.13, "dy": -9.52, "source": "https://github.com/adafruit/Adafruit-DRV8871-Breakout-PCB", "note": "measured in the maker's board file"},
+  {"ids": ["sparkfun-max30105"], "w": 22.86, "d": 20.32, "dy": -8.89, "source": "https://github.com/sparkfun/MAX30105_Particle_Sensor_Breakout", "note": "measured in the maker's board file"},
+  {"ids": ["sparkfun-ad8232"], "w": 35.56, "d": 27.94, "dy": -12.7, "source": "https://github.com/sparkfun/AD8232_Heart_Rate_Monitor", "note": "measured in the maker's board file"},
+  {"ids": ["adafruit-rfm9x-lora"], "w": 25.4, "d": 29.21, "dy": -12.07, "source": "https://github.com/adafruit/Adafruit-RFM-LoRa-Radio-Breakout-PCB", "note": "measured in the maker's board file"},
+  {"ids": ["pca9685-servo-driver"], "w": 25.4, "d": 62.23, "dy": -29.21, "source": "https://github.com/adafruit/Adafruit-16-Channel-PWM-Servo-Driver-PCB", "note": "measured in the maker's board file"}
 ]
