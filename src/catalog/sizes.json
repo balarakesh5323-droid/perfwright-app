@@ -1196,9 +1196,8 @@
     ],
     "w": 25.3,
     "d": 17.8,
-    "dy": -6.36,
     "source": "https://www.adafruit.com/product/4503",
-    "note": "maker board size; pin row taken as 2.54 from a long edge"
+    "note": "maker board size; a header along each long edge"
   },
   {
     "ids": [

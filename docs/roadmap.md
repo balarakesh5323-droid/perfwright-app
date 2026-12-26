@@ -4,7 +4,7 @@ What is planned next, most useful first. Ideas are welcome as [issues](https://g
 
 **Next**
 
-1. Check the most used modules against their datasheets. Chips are compared with the KiCad library, modules are not.
+1. Check the modules that have no board file from their maker (shop boards: relay, sensor and converter modules). Their pin order differs by seller.
 2. Run the Python side against a real MicroPython and the real gpiozero. So far it is compared with their documentation and with CPython.
 
 **Later**

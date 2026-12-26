@@ -515,6 +515,37 @@ let ref = [];
 try {
   ref = JSON.parse(fs.readFileSync(root + 'src/catalog/imported-catalog.json', 'utf8'));
 } catch {}
+// Positions corrected against the maker's board files. Pin numbers and names stay, so saved wiring keeps its meaning.
+// These rows were listed back to front.
+const BACK_TO_FRONT = new Set(
+  'adafruit-max4466 adafruit-max9814 adafruit-max98357 adafruit-mpr121 adafruit-tcs34725 adafruit-tft-1-14 sparkfun-max30105 sparkfun-temt6000'.split(
+    ' ',
+  ),
+);
+function onBoard(id, pins) {
+  const at = pins.map(q => [q.dx, q.dy]);
+  if (BACK_TO_FRONT.has(id)) {
+    const ends = Math.min(...at.map(q => q[0])) + Math.max(...at.map(q => q[0]));
+    return at.map(([x, y]) => [ends - x, y]);
+  }
+  // the short row of this board sits centred under the long one
+  if (id === 'adafruit-pcf8574-qt') return at.map(([x, y]) => [y ? x + 2 : x, y]);
+  // two headers, one along each long edge
+  if (id === 'adafruit-lsm6ds3')
+    return [
+      [0, 5],
+      [1, 5],
+      [2, 5],
+      [3, 5],
+      [4, 5],
+      [3, 0],
+      [4, 0],
+      [5, 5],
+      [2, 0],
+      [1, 0],
+    ];
+  return at;
+}
 // ---- import the rest of the original's parts ----
 const IMPORTED = [];
 {
@@ -551,7 +582,7 @@ const IMPORTED = [];
       flag: 'imported',
       pins: pinsOut,
       declared: n,
-      g: { pins: g.pins.map(q => [q.dx, q.dy]), body: g.body, h: g.h, dims: g.note },
+      g: { pins: onBoard(r.id, g.pins), body: g.body, h: g.h, dims: g.note },
       xref: 'source',
       verified: g.approx ? 'imported-approx-footprint' : 'imported',
     });
@@ -751,6 +782,11 @@ for (const p of parts) {
   p.g = { pins: f.pins.map(q => [q.dx, q.dy]), body: f.body, h: f.h, dims: f.note };
 }
 p_verified_fix();
+// The generic DRV8825 had A2 and B1 in each other's holes (Pololu layout: B2 B1 A1 A2). Numbers stay with names.
+{
+  const at = parts.find(p => p.id === 'drv8825').g.pins;
+  [at[11], at[13]] = [at[13], at[11]];
+}
 errors.push(...applySizes(parts, JSON.parse(fs.readFileSync(root + 'src/catalog/sizes.json', 'utf8'))));
 // parts whose pins were compared with the maker's datasheet; a mark only stands while the pins are the ones compared
 const sheets = JSON.parse(fs.readFileSync(root + 'src/catalog/datasheets.json', 'utf8')).parts;
