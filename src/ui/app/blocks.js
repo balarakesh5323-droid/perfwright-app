@@ -114,7 +114,7 @@ const groupValue = () => {
 const groupPanel =
   () => `<h3>${picked().length} parts selected</h3><p class="fine">${picked().join(', ')}</p>${groupValue()}<div class="labform"><label>Save as a block<input id="blockname" maxlength="40" placeholder="Motor driver"></label></div>
   <div class="row"><button class="primary" data-g-save>${ic('blocks')}Save block</button><button data-g-dup>${ic('copy')}Duplicate</button><button data-g-rm>${ic('trash-2')}Remove</button></div>
-  <div class="row"><button data-g-left>${ic('arrow-left')}Align left</button><button data-g-top>${ic('arrow-up-from-line')}Align tops</button></div>
+  <div class="row"><button data-g-left>${ic('arrow-left')}Align left</button><button data-g-top>${ic('arrow-up-from-line')}Align tops</button></div>${picked().length > 2 ? `<div class="row"><button data-g-across>${ic('layout-grid')}Space evenly across</button><button data-g-down>${ic('layout-grid')}Space evenly down</button></div>` : ''}
   <p class="fine">Drag any of them or use the arrow keys to move them all. <kbd>Shift</kbd> + click adds or drops a part, <kbd>Ctrl</kbd> + <kbd>C</kbd> and <kbd>V</kbd> also work between projects.</p>`;
 const duplicatePicked = () => {
   const refs = picked(),
@@ -127,6 +127,8 @@ function groupPanelClick(e) {
   else if (e.target.closest('[data-g-rm]')) removePicked();
   else if (e.target.closest('[data-g-left]')) align('x');
   else if (e.target.closest('[data-g-top]')) align('y');
+  else if (e.target.closest('[data-g-across]')) spread('x');
+  else if (e.target.closest('[data-g-down]')) spread('y');
   else return false;
   return true;
 }

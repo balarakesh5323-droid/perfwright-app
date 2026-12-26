@@ -1,6 +1,6 @@
 // The checks: board rules (drc), electrical rules (erc), and copper against nets (lvs).
 import { overhang } from './layout.mjs';
-import { allPins, circuitPins, netMap, pinHoles, bodyRect, overlap, partDef, hanging } from './doc.mjs';
+import { allPins, circuitPins, netMap, pinHoles, bodyRect, overlap, partDef, hanging, PITCH } from './doc.mjs';
 import { key } from './util.mjs';
 import { REACH, supplyPin } from './decoupling.mjs';
 import { boardStrips } from './copper.mjs';
@@ -63,6 +63,13 @@ export function lvs(doc, cat) {
   }
   return { opens, shorts, ok: !opens.length && !shorts.length, matched: doc.nets.length - opens.length };
 }
+// parts that get warm in use, and parts whose reading that warmth would shift
+const WARM =
+  /^(7[89]\d\d|lm317t|lm337t|ld1117v33|lm1117t33|lm2940t5|ams1117-33-module|l293d|l298n-board|(pololu-)?(a4988|drv8825)|lm2596-mod(ule)?)$/;
+const FEELS_HEAT =
+  /^(ds18b20|lm35|tmp36|dht(11|22)|thermistor-(ntc|ptc)|ntc-mf52|(gy-)?bm[pe]280(-3v3)?|adafruit-(bm[pe]280(-stemma-qt)?|aht20|sht31))$/;
+const HEAT_GAP = 10; // mm
+const gap = (a, b) => Math.hypot(Math.max(0, a.x0 - b.x1, b.x0 - a.x1), Math.max(0, a.y0 - b.y1, b.y0 - a.y1)) * PITCH;
 export function drc(doc, cat) {
   const out = [];
   const nm = netMap(doc);
@@ -107,8 +114,15 @@ export function drc(doc, cat) {
       const a = doc.parts[i],
         b = doc.parts[j];
       if (!cat.get(a.id) || !cat.get(b.id) || a.onCase || b.onCase) continue;
-      if (overlap(bodyRect(a, cat), bodyRect(b, cat)))
-        E('body-overlap', `${a.ref} and ${b.ref} overlap`, [a.ref, b.ref]);
+      const [ra, rb] = [bodyRect(a, cat), bodyRect(b, cat)];
+      if (overlap(ra, rb)) E('body-overlap', `${a.ref} and ${b.ref} overlap`, [a.ref, b.ref]);
+      const [warm, feels] = WARM.test(a.id) ? [a, b] : [b, a];
+      if (WARM.test(warm.id) && FEELS_HEAT.test(feels.id) && gap(ra, rb) < HEAT_GAP)
+        W(
+          'hot-neighbour',
+          `${warm.ref} gets warm and is within ${HEAT_GAP} mm of ${feels.ref}, which will read high; move them apart`,
+          [warm.ref, feels.ref],
+        );
     }
   for (const mount of mountsOf(doc.board))
     if (!onBoard(doc.board, mount)) E('mount-off-board', `the mounting hole at (${mount}) is too close to the edge`);

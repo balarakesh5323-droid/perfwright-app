@@ -316,7 +316,7 @@ Click a finding to see where it comes from. The pins and holes at fault are ring
 
 | Section | Looks for |
 |---|---|
-| Board rules | overlaps, shared holes, parts off the board |
+| Board rules | overlaps, shared holes, parts off the board, parts taller than the limit, a part that gets warm close to a temperature sensor |
 | Electrical | missing series resistors, decoupling and pull-ups, reversed parts, overloaded resistors, clashing outputs, open inputs, under-rated capacitors, 5 V into 3.3 V pins, loads that are too much for a pin of the board |
 | Wiring | copper that does not match the nets |
 
@@ -507,7 +507,9 @@ On a solder side photo of a perfboard the app also compares each of those places
 | zoom | wheel | pinch | `+`, `-` |
 | pick a view | **Top**, **Solder side**, **Reset** | the same buttons | `1`, `2`, `0` |
 
-**Picture** saves what you see as a PNG. **Export .glb** saves the board as a glTF model, one object for each part, at true size, for Blender or an online viewer.
+**Picture** saves what you see as a PNG. **Export .glb** saves the board as a glTF model, one object for each part, at true size, for Blender or an online viewer. **Export .step** saves the board and its parts as simple solids at true size, for drawing a case in CAD.
+
+**Export > STEP model of the board** is the one to use in CAD. It has boxes only, without pins above the board, wires or colour.
 
 The shapes are simple on purpose. A module is drawn inside the body size the catalogue states, so a module that overhangs its pins on your desk can look smaller here. A browser without WebGL says so, and the .glb export still works.
 
@@ -568,6 +570,7 @@ It also takes a project from [Wokwi](https://wokwi.com), as the downloaded `.zip
 | Wire cut sheet 1:1 | cutting the jumpers to length |
 | Netlist, SPICE | other tools |
 | Board SVG or PNG, schematic SVG | pictures |
+| STEP model of the board | drawing your own case in CAD: the board with its mounting holes, a box for each part's body and a block for each solder joint underneath. In millimetres, top of the board at Z = 0 |
 | Print sheet 1:1 | both sides at true size. Print at 100 % and lay it on the board |
 
 ![The 555 blinker as a schematic](images/schematic.png)

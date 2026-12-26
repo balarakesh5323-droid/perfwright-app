@@ -45,3 +45,39 @@ test('two-row modules keep their second row where the board has it', () => {
     'VMOT GND B2 B1 A1 A2 FAULT GND',
   );
 });
+
+test('seller-made boards are listed as seen from the parts side', () => {
+  for (const [id, order] of [
+    ['hc-05', 'STATE RXD TXD GND VCC EN'],
+    ['hc-06', 'RXD TXD GND VCC'],
+    ['max6675', 'GND VCC SCK CS SO'],
+    ['ttp223-touch', 'GND SIG VCC'],
+    ['ina219', 'VCC GND SCL SDA VIN- VIN+'],
+    ['ftdi-basic', 'DTR RXI TXO VCC CTS GND'],
+    ['pca9685-servo-driver', 'GND OE SCL SDA VCC V+'],
+  ])
+    assert.equal(row(id), order, id);
+  assert.equal(row('esp01', 0), 'GND GPIO2 GPIO0 RXD');
+  assert.equal(row('esp01', 1), 'TXD CH_PD RST VCC');
+});
+
+test('boards with more than one header have every row', () => {
+  assert.equal(row('adafruit-tmc2209', -7), 'VMOT GND 2B 2A 1A 1B');
+  const electrodes = 'ELEC11 ELEC10 ELEC9 ELEC8 ELEC7 ELEC6 ELEC5 ELEC4 ELEC3 ELEC2 ELEC1 ELEC0 GND';
+  assert.equal(row('adafruit-mpr121', -6), electrodes);
+  assert.equal(row('adafruit-mpr121-qt', -6), electrodes);
+  assert.equal(row('adafruit-mpr121-qt'), 'VCC 3.3V GND SCL SDA INT ADDR');
+  assert.equal(row('adafruit-ccs811-qt'), 'VCC 3.3V GND SCL SDA !INT !RST !WAKE');
+  assert.equal(row('adafruit-rfm9x-lora', -10), 'G1 G2 G3 G4 G5');
+  assert.equal(row('adafruit-bno055', -7), 'PS0 PS1 INT ADR');
+  assert.equal(row('l298n-board'), '12V GND 5V ENA IN1 IN2 IN3 IN4 ENB');
+  assert.equal(row('l298n-board', -6), 'OUT1 OUT4');
+});
+
+test('no part has two pins in one hole', () => {
+  for (const p of parts) {
+    if (p.g.pins.length !== p.pins.length) assert.fail(p.id + ': pins and holes differ');
+    const holes = new Set(p.g.pins.map(String));
+    assert.equal(holes.size, p.g.pins.length, p.id);
+  }
+});

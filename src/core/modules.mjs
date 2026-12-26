@@ -63,6 +63,23 @@ const MODULES = [
   // two H-bridges; the motor supply is a pin of its own
   [/^l293d$/, { bridge: { logic: 'VSS', motor: 'VS' } }],
   [/^sn754410$/, { bridge: { logic: 'VCC1', motor: 'VCC2' } }],
+  // The red L298N board: its own regulator feeds the 5V pin, and the jumpers hold ENA and ENB high until they are wired
+  [
+    /^l298n-board$/,
+    {
+      hbridge: {
+        motor: '12V',
+        logic: '5V',
+        regulator: 5,
+        jumpers: true,
+        ohms: 1.5, // of one transistor, estimated from the drop of about 2 V at 1 A
+        channels: [
+          ['IN1', 'IN2', 'ENA', 'OUT1', 'OUT2'],
+          ['IN3', 'IN4', 'ENB', 'OUT3', 'OUT4'],
+        ],
+      },
+    },
+  ],
   // H-bridges made of MOSFETs, two for each motor. With both inputs low the motor is loose, with both high it brakes.
   // Truth table of the TB6612FNG from its SparkFun guide: a low PWM brakes too. DRV8833: Pololu product 2130; its logic runs
   // from the motor supply, and SLP is held high on the board. ohms: of one transistor

@@ -55,6 +55,7 @@ export * as VIEW3D from './camera.mjs';
 export { sayAmps, explain, working } from './explain.mjs';
 export { kicadPcb, gerberFiles } from './pcb.mjs';
 export { makeZip } from './zip.mjs';
+export { stepFile } from './step.mjs';
 export { DEMO_GROUPS, DEMOS, sentenceDemo } from './demos.mjs';
 export { exportNetlist, exportSpice, exportBom, exportShopping, exportWires, exportReport } from './exports.mjs';
 export { circuitHash, progress } from './flow.mjs';

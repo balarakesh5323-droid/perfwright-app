@@ -4,6 +4,32 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-26
+
+### Added
+
+- A command line that checks, routes and exports a project file, and an MCP server that does the same for an agent.
+- A STEP model of the board for drawing a case in CAD.
+- Export .step in the 3D view. Parts have colours, and capacitors, LEDs, resistors and similar parts are round.
+- The STEMMA QT versions of the Adafruit MPR121 and CCS811, which have a different pin order.
+- The pins some boards were missing: MPR121 electrodes, the TMC2209 motor row, RFM95 G1 to G5, BNO055 PS0, PS1, INT and ADR, and the power and motor terminals of the L298N board, now called "L298N dual motor driver board" and simulated with its 5 V regulator.
+- Space evenly across and down, as buttons when three or more parts are selected.
+- A link to the command line and MCP server guide in the shortcuts window.
+- A warning when a part that gets warm is within 10 mm of a temperature sensor. The case warning now names the parts that are too tall.
+
+### Fixed
+
+- **Wrong pinouts.** The Adafruit MPR121, MAX98357, MAX9814, MAX4466, TCS34725 and 1.14 inch TFT and the SparkFun MAX30105 and TEMT6000 had their pin rows back to front. If a saved project uses one of them, route and check it again before you solder.
+- The pins of the HC-06, MAX6675, TTP223, INA219, ESP-01, MAX485, FTDI Basic and PCA9685 modules now sit where the real boards have them.
+- Pin names no longer run into each other on boards with two rows side by side, or under the chip drawn on a module.
+- On a phone the 3D window keeps all its buttons on one line.
+- Code that uses `int64_t` or `uint64_t` now says that 64-bit numbers are not supported.
+- The PCF8574 board's short row, the LSM6DS3's second header (which also gains its second ground pin) and motor pins A2 and B1 of the generic DRV8825 were in the wrong holes.
+
+### Changed
+
+- 43 more modules have their pinout compared with the maker's board file or KiCad symbol and are marked as checked.
+
 ## [3.0.35] - 2026-12-26
 
 ### Added

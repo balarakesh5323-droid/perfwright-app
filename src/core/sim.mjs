@@ -229,12 +229,14 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
         const [a, b] = cat.get(id).pins.map(q => pinNode(`${ref}.${q.n}`));
         add(ref, 'fuse', `R ${a} ${b} ${ohms}`);
       },
-      hbridge({ motor, logic, enable, held, ohms, channels }) {
-        const [plus, ground, on] = [at(motor), at('GND'), at(enable)],
+      hbridge({ motor, logic, regulator, jumpers, enable, held, ohms, channels }) {
+        const [plus, ground] = [at(motor), at('GND')],
           first = lines.length;
         // without a logic supply it makes one of 3 V itself
         const rail = logic ? at(logic) : fresh();
         if (!logic) lines.push(`U ${plus} ${rail} 3 ${ground} 0 0.1`);
+        if (regulator) lines.push(`U ${plus} ${rail} ${regulator} ${ground} 0 0.1`);
+        const on = enable ? at(enable) : rail;
         if (held) lines.push(`R ${on} ${rail} 47000`);
         const gate = (op, ...inputs) => {
           const out = fresh();
@@ -242,6 +244,7 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
           return out;
         };
         for (const [in1, in2, pwm, out1, out2] of channels) {
+          if (jumpers) lines.push(`R ${at(pwm)} ${rail} 47000`);
           const slow = pwm && gate('not', at(pwm));
           for (const [mine, other, out] of [
             [at(in1), at(in2), at(out1)],

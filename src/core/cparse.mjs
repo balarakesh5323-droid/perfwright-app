@@ -428,6 +428,7 @@ export class Parser {
     return t.v;
   }
   unknownType(at) {
+    if (/^u?int64_t$/.test(at.v)) fail('64-bit numbers are not supported here.', at);
     const lib = Object.keys(LIBRARY).find(k => LIBRARY[k].includes(at.v)) || driverOf(at.v);
     fail(
       lib
@@ -519,7 +520,6 @@ export class Parser {
           `${NOT_HERE[start.v]} not supported here. Compile the sketch in the Arduino IDE and load its .hex file instead.`,
           start,
         );
-      if (/^u?int64_t$/.test(start.v)) fail('64-bit numbers are not supported here.', start);
       fail(`${this.t.v} is not a type I know.`, this.t);
     }
     return ty;

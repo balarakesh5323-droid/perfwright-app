@@ -26,6 +26,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 |---|---|
 | `src/core/` | The logic. Plain JavaScript modules with no browser code, tested in Node |
 | `src/ui/` | The page: markup, styles, and the code in `app/` |
+| `src/node/`, `bin/` | The command line and the MCP server, which read and write files around the core |
 | `src/catalog/` | Part data |
 | `firmware/` | Small test programs for the emulated Arduino |
 | `sim/` | The circuit simulator, Rust compiled to WebAssembly |
@@ -118,6 +119,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `scene` | The board in three dimensions: solids in millimetres for the board, every part, the solder and the jumpers |
 | `camera` | The camera of the 3D view: it circles a point of the board |
 | `gltf` | Writes a 3D scene as a binary glTF 2.0 file (.glb): one node for each part, in metres |
+| `step` | Writes the assembled board as a STEP file: the board, a box for each body and each solder joint, for designing a case in CAD |
 | `footprint` | The footprint of one part as a sheet to print at true size: lay the module on it and see whether it fits |
 | `report` | The issue a user can file about a wrong pinout: a link that opens the form already filled in |
 | `schematic` | The schematic as a picture: every part as a symbol, every connection as a named stub or a drawn wire |

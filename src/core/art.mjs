@@ -725,8 +725,15 @@ export function artBody(d, u, value) {
           'stroke="#e7c15a" stroke-width="1.6"',
         ),
       );
-    const cs = Math.min(bw, bh) * 0.36,
-      chy = board && radio ? my - u * 2 : my - (tall ? 0 : u * 0.4);
+    // rows of pins above and below the middle carry names towards it: the chip and its title fit between them
+    const ys = pins.map(q => q[1]),
+      upper = Math.max(...ys.filter(y => y < my - u * 0.5), -Infinity),
+      lower = Math.min(...ys.filter(y => y > my + u * 0.5), Infinity),
+      top = upper + u * 2.3,
+      bottom = lower - u * 2.3,
+      cs = Math.max(u, Math.min(Math.min(bw, bh) * 0.36, bottom - top - u * 1.5)),
+      want = board && radio ? my - u * 2 : my - (tall ? 0 : u * 0.4),
+      chy = Math.max(Math.min(want, bottom - cs / 2 - u * 1.4), top + cs / 2);
     if (d.cat === 'sensor' && !board)
       o.push(
         R(mx - cs * 0.5, chy - cs * 0.5, cs, cs, METAL, 3, EDGE),

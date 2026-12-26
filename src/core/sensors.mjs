@@ -658,14 +658,14 @@ export const SENSORS = [
     ['red', 'green', 'blue'].map(c => [c, `${c} light`, 0, 255, 1, 128]),
   ],
   [
-    /^adafruit-mpr121$/,
+    /^adafruit-mpr121(-qt)?$/,
     'touch',
     byPin(/^ADDR$/, 0x5a, 0x5a, 0x5b, 0x5c, 0x5d),
     see => new Touch(see),
     [['pad', 'pad touched, -1 for none', -1, 11, 1, -1]],
   ],
   [
-    /^adafruit-ccs811$/,
+    /^adafruit-ccs811(-qt)?$/,
     'gas',
     0x5a,
     see => new AirQuality(see),

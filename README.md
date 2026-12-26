@@ -16,7 +16,7 @@
 
 ![A sentence becomes a wired board, and the Arduino sketch blinks its LEDs](docs/images/demo.gif)
 
-<img src="docs/images/stats.svg" alt="552 parts, 515 simulated, 432 with a sourced body size, 3 board types">
+<img src="docs/images/stats.svg" alt="554 parts, 517 simulated, 435 with a sourced body size, 3 board types">
 
 [How it works](#how-it-works) · [By the numbers](#by-the-numbers) · [Install](#install) · [First board](docs/getting-started.md) · [User guide](docs/user-guide.md) · [Discussions](https://github.com/cvcvka5/perfwright-app/discussions)
 
@@ -94,7 +94,7 @@ Right-click the board, a part, a panel tab or any bar. Hide what you don't use, 
 
 | | |
 |---|---|
-| **Parts** | 552 built in, and 515 of them work in the simulator, connectors included. Describe your own, sensors with your own values included, or set the pin order printed on your module |
+| **Parts** | 554 built in, and 517 of them work in the simulator, connectors included. Describe your own, sensors with your own values included, or set the pin order printed on your module |
 | **Layout** | Breadboard, perfboard and stripboard, parts wired off the board, hole numbers, mounting holes, your own hole spacing and thickness, standing resistors and diodes, align and space evenly, reusable blocks, parts that Auto-place leaves where you put them |
 | **Auto** | Once turned on, a dropped part finds a free spot and gets supply, ground, resistor, capacitor or pull-ups |
 | **Wiring** | Solder traces and jumpers by hand, autorouting in four styles, editable schematic |
@@ -150,6 +150,8 @@ Get the newest release from [Releases](https://github.com/cvcvka5/perfwright-app
 Or use it without installing: [cvcvka5.github.io/perfwright-app](https://cvcvka5.github.io/perfwright-app/) works offline after the first visit.
 
 The installers are not signed with a paid certificate yet, so Windows and macOS warn you on first start. [Installing](docs/install.md) shows how to get past that and how to check a download.
+
+It also runs from a terminal or as an MCP server for an agent: [command line and agents](docs/command-line.md).
 
 ## Try it in a minute
 

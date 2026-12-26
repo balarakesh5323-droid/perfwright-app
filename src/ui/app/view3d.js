@@ -104,7 +104,8 @@ function v3dNote(text) {
   $('v3dnote').textContent = text;
   $('v3dnote').hidden = !text;
   $('v3dcanvas').hidden = !!text;
-  for (const b of $('view3d').querySelectorAll('[data-v3d]')) b.disabled = !!text && b.dataset.v3d !== 'glb';
+  for (const b of $('view3d').querySelectorAll('[data-v3d]'))
+    b.disabled = !!text && !['glb', 'step'].includes(b.dataset.v3d);
 }
 function show3d() {
   closeMenus();
@@ -122,13 +123,18 @@ function show3d() {
   } catch {
     v3d.gl = null;
     v3dNote(
-      'This browser cannot draw in 3D: WebGL is off or missing. The rest of Perfwright works as before, and Export .glb still saves a model for another 3D viewer.',
+      'This browser cannot draw in 3D: WebGL is off or missing. The rest of Perfwright works as before, and Export .glb or .step still saves a model for another 3D viewer.',
     );
   }
 }
 async function v3dClick(what) {
   if (what === 'glb')
     return saveNow({ name: fileName() + '.glb', blob: new Blob([glb(v3d.scene)], { type: 'model/gltf-binary' }) });
+  if (what === 'step')
+    return saveNow({
+      name: fileName() + '.step',
+      blob: new Blob([stepFile(doc, cat, fileName())], { type: 'model/step' }),
+    });
   if (what === 'shot') {
     v3dDraw(); // the picture must be read before the browser clears the canvas
     return $('v3dcanvas').toBlob(blob => blob && saveNow({ name: fileName() + '-3d.png', blob }), 'image/png');

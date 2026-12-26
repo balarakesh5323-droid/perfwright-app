@@ -518,7 +518,7 @@ try {
 // Positions corrected against the maker's board files. Pin numbers and names stay, so saved wiring keeps its meaning.
 // These rows were listed back to front.
 const BACK_TO_FRONT = new Set(
-  'adafruit-max4466 adafruit-max9814 adafruit-max98357 adafruit-mpr121 adafruit-tcs34725 adafruit-tft-1-14 sparkfun-max30105 sparkfun-temt6000'.split(
+  'adafruit-max4466 adafruit-max9814 adafruit-max98357 adafruit-mpr121 adafruit-tcs34725 adafruit-tft-1-14 ftdi-basic pca9685-servo-driver sparkfun-max30105 sparkfun-temt6000'.split(
     ' ',
   ),
 );
@@ -787,6 +787,96 @@ p_verified_fix();
   const at = parts.find(p => p.id === 'drv8825').g.pins;
   [at[11], at[13]] = [at[13], at[11]];
 }
+// Modules listed in the wrong order. Numbers and names stay; only the holes move.
+// Seller-made boards still differ, which is why they stay marked "varies".
+const row = (xs, y = 0) => xs.map(x => [x, y]);
+const MOVED = {
+  // labels are printed on the back of these boards, so the list read the other way round
+  'hc-06': row([3, 2, 1, 0]),
+  max6675: row([1, 0, 2, 3, 4]),
+  'ttp223-touch': row([0, 2, 1]),
+  ina219: row([0, 1, 2, 3, 5, 4]),
+  // two rows of four
+  esp01: [...row([0, 1, 2, 3]), ...row([0, 1, 2, 3], 1)],
+};
+for (const [id, at] of Object.entries(MOVED)) {
+  const p = parts.find(q => q.id === id);
+  p.g = { ...p.g, pins: at };
+}
+const find = id => parts.find(p => p.id === id);
+// The ESP-01 board lies with its aerial away from the pins.
+find('esp01').g.body = { x: -1.3, y: -8.3, w: 5.6, h: 9.8 };
+// RS-485 boards have a header on each short end, about 41 mm apart.
+Object.assign(find('max485-module'), { fp: 'hdr-2x4', flag: 'varies', verified: 'varies-by-seller' });
+find('max485-module').name = 'MAX485 RS-485 module';
+find('max485-module').g = {
+  ...find('max485-module').g,
+  pins: [...[0, 1, 2, 3].map(y => [0, y]), ...[0, 1, 2, 3].map(y => [16, y])],
+  body: { x: -0.7, y: -1.2, w: 17.4, h: 5.4 },
+};
+// The 2.8 inch TFT board is far bigger than its header: 62.5 x 81.3 mm, with the screen above the pins.
+find('adafruit-ili9341-tft').g.body = { x: -2.8, y: -31, w: 24.6, h: 32 };
+// Further pins of boards that have more than one row. New numbers go after the old ones.
+function addPins(id, list) {
+  const p = find(id);
+  const from = p.pins.length;
+  p.pins = [...p.pins, ...list.map(([name, role], i) => ({ n: from + i + 1, name, role }))];
+  p.g = { ...p.g, pins: [...p.g.pins, ...list.map(q => [q[2], q[3]])] };
+}
+const passive = (names, x, y) => names.split(' ').map((n, i) => [n, n === 'GND' ? 'ground' : 'passive', x + i, y]);
+const ELECTRODES = 'ELEC11 ELEC10 ELEC9 ELEC8 ELEC7 ELEC6 ELEC5 ELEC4 ELEC3 ELEC2 ELEC1 ELEC0 GND';
+addPins('adafruit-mpr121', passive(ELECTRODES, -3, -6));
+addPins('adafruit-tmc2209', [['VMOT', 'power', 2, -7], ...passive('GND 2B 2A 1A 1B', 3, -7)]);
+addPins('adafruit-rfm9x-lora', passive('G1 G2 G3 G4 G5', 0, -10));
+addPins('adafruit-bno055', passive('PS0 PS1 INT ADR', 1, -7));
+addPins('l298n-board', [
+  ['12V', 'power', -6, 0],
+  ['GND', 'ground', -4, 0],
+  ['5V', 'power', -2, 0],
+  ['OUT1', 'passive', -8, -6],
+  ['OUT2', 'passive', -8, -4],
+  ['OUT3', 'passive', 6, -4],
+  ['OUT4', 'passive', 6, -6],
+]);
+Object.assign(find('l298n-board'), {
+  name: 'L298N dual motor driver board',
+  cat: 'module',
+  flag: 'varies',
+  verified: 'varies-by-seller',
+});
+find('l298n-board').g.body = { x: -9.3, y: -16.2, w: 17, h: 17 };
+// The newer STEMMA QT versions of two sensors have another pin order.
+function qt(id, name, desc, names, extra, body) {
+  const roles = { VCC: 'power', '3.3V': 'power', GND: 'ground' };
+  parts.push({
+    id,
+    name,
+    cat: 'sensor',
+    desc,
+    fp: `hdr-1x${names.split(' ').length}`,
+    flag: 'official',
+    verified: 'official-pinout',
+    pins: names.split(' ').map((n, i) => ({ n: i + 1, name: n, role: roles[n] || 'passive' })),
+    g: { pins: row(names.split(' ').map((_, i) => i)), body, h: 8.5, dims: 'std' },
+  });
+  if (extra) addPins(id, extra);
+}
+qt(
+  'adafruit-mpr121-qt',
+  'Adafruit MPR121 touch sensor, STEMMA QT',
+  '12-key capacitive touch, newer board',
+  'VCC 3.3V GND SCL SDA INT ADDR',
+  passive(ELECTRODES, -3, -6),
+  { x: -3.5, y: -6.5, w: 13, h: 7.55 },
+);
+qt(
+  'adafruit-ccs811-qt',
+  'Adafruit CCS811 air quality sensor, STEMMA QT',
+  'eCO2 and TVOC, newer board',
+  'VCC 3.3V GND SCL SDA !INT !RST !WAKE',
+  null,
+  { x: -1.5, y: -6, w: 10, h: 7 },
+);
 errors.push(...applySizes(parts, JSON.parse(fs.readFileSync(root + 'src/catalog/sizes.json', 'utf8'))));
 // parts whose pins were compared with the maker's datasheet; a mark only stands while the pins are the ones compared
 const sheets = JSON.parse(fs.readFileSync(root + 'src/catalog/datasheets.json', 'utf8')).parts;

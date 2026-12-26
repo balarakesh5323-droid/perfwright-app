@@ -202,3 +202,19 @@ test('a gas sensor reaches a 3.3 V board through dividers that keep its 5 V outp
     for (const volts of most) assert.ok(volts > 2.5 && volts < 3.4, `${board} ${volts}`);
   }
 });
+
+test('the L298N board drives a motor with its jumpers on, and makes 5 V itself', () => {
+  const pin = name => 'M1.' + (cat.get('l298n-board').pins.findIndex(p => p.name === name) + 1);
+  const at = enable =>
+    solve([['l298n-board'], ['res-half', '100'], ['res-quarter', '1k']], {
+      '12V': [pin('12V')],
+      GND: [pin('GND'), pin('IN2'), 'R2.2'],
+      '5V': [pin('IN1'), ...enable],
+      REG: [pin('5V'), 'R2.1'],
+      A: [pin('OUT1'), 'R1.1'],
+      B: [pin('OUT2'), 'R1.2'],
+    });
+  const on = at([]);
+  near(on.REG, 5, 0.1);
+  assert.ok(on.A - on.B > 10, `motor voltage ${on.A - on.B}`);
+});

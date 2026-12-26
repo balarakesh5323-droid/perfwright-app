@@ -1,6 +1,6 @@
 {
   "name": "perfwright",
-  "version": "3.0.35",
+  "version": "3.1.0",
   "description": "Perfboard layout studio that runs in the browser: place parts, wire them, route, check and build.",
   "type": "module",
   "private": true,
@@ -8,6 +8,9 @@
   "author": "Ulus Vatansever",
   "engines": {
     "node": ">=22"
+  },
+  "bin": {
+    "perfwright": "bin/perfwright.mjs"
   },
   "scripts": {
     "dev": "node scripts/dev.mjs",

@@ -466,8 +466,8 @@
   "adafruit-bno055": {
    "url": "https://github.com/adafruit/Adafruit-BNO055-Breakout-PCB",
    "date": "2026-12-26",
-   "pins": "Vin 3Vo GND SDA SCL RST",
-   "datasheet": "5.0V, 3.3V, GND, SDA, SCL, RST",
+   "pins": "Vin 3Vo GND SDA SCL RST PS0 PS1 INT ADR",
+   "datasheet": "5.0V, 3.3V, GND, SDA, SCL, RST, PS0, PS1, INT, ADR",
    "compared": "header order and position read from the maker's board file"
   },
   "adafruit-as5600": {
@@ -501,8 +501,8 @@
   "adafruit-tmc2209": {
    "url": "https://github.com/adafruit/Adafruit-TMC2209-Breakout-PCB",
    "date": "2026-12-26",
-   "pins": "VDD GND DIR STEP MS1 MS2 DIAG INDEX UART EN",
-   "datasheet": "VDD, GND, DIR, STEP, MS1, MS2, DIAG, INDEX, UART, ENABLE",
+   "pins": "VDD GND DIR STEP MS1 MS2 DIAG INDEX UART EN VMOT GND 2B 2A 1A 1B",
+   "datasheet": "VDD, GND, DIR, STEP, MS1, MS2, DIAG, INDEX, UART, ENABLE, VMOT, GND, 2B, 2A, 1A, 1B",
    "compared": "header order and position read from the maker's board file, logic header only"
   },
   "sparkfun-ad8232": {
@@ -515,8 +515,8 @@
   "adafruit-mpr121": {
    "url": "https://github.com/adafruit/Adafruit-MPR121-PCB",
    "date": "2026-12-26",
-   "pins": "VIN 3Vo GND ADDR SDA SCL IRQ",
-   "datasheet": "VIN, 3.3V, GND, ADDR, SDA, SCL, IRQ",
+   "pins": "VIN 3Vo GND ADDR SDA SCL IRQ ELEC11 ELEC10 ELEC9 ELEC8 ELEC7 ELEC6 ELEC5 ELEC4 ELEC3 ELEC2 ELEC1 ELEC0 GND",
+   "datasheet": "VIN, 3.3V, GND, ADDR, SDA, SCL, IRQ, ELEC11, ELEC10, ELEC9, ELEC8, ELEC7, ELEC6, ELEC5, ELEC4, ELEC3, ELEC2, ELEC1, ELEC0, GND",
    "compared": "header order and position read from the maker's board file, board without STEMMA QT, which is ordered differently"
   },
   "adafruit-bme280": {
@@ -592,8 +592,8 @@
   "adafruit-rfm9x-lora": {
    "url": "https://github.com/adafruit/Adafruit-RFM-LoRa-Radio-Breakout-PCB",
    "date": "2026-12-26",
-   "pins": "VIN GND EN G0 SCK MISO MOSI CS RST",
-   "datasheet": "VIN, GND, EN, G0, SCK, MISO, MOSI, CS, RST",
+   "pins": "VIN GND EN G0 SCK MISO MOSI CS RST G1 G2 G3 G4 G5",
+   "datasheet": "VIN, GND, EN, G0, SCK, MISO, MOSI, CS, RST, G1, G2, G3, G4, G5",
    "compared": "header order and position read from the maker's board file, main header only"
   },
   "sparkfun-tb6612fng": {
@@ -651,6 +651,34 @@
    "pins": "ENABLE M0 M1 M2 RESET SLEEP STEP DIR VMOT GND B2 A2 A1 B1 FAULT GND",
    "datasheet": "~EN, M0, M1, M2, ~RST, ~SLP, STEP, DIR, VMOT, GND, B2, A2, A1, B1, ~FLT, GND",
    "compared": "KiCad's Pololu_Breakout_DRV8825 symbol; the right column reads VMOT GND B2 B1 A1 A2 FLT GND"
+  },
+  "adafruit-mpr121-qt": {
+   "url": "https://github.com/adafruit/Adafruit-MPR121-PCB",
+   "date": "2026-12-26",
+   "pins": "VCC 3.3V GND SCL SDA INT ADDR ELEC11 ELEC10 ELEC9 ELEC8 ELEC7 ELEC6 ELEC5 ELEC4 ELEC3 ELEC2 ELEC1 ELEC0 GND",
+   "datasheet": "VIN, 3.3V, GND, ADDR, SDA, SCL, IRQ, ELEC11, ELEC10, ELEC9, ELEC8, ELEC7, ELEC6, ELEC5, ELEC4, ELEC3, ELEC2, ELEC1, ELEC0, GND",
+   "compared": "pin order and rows read from the STEMMA QT board file"
+  },
+  "adafruit-ccs811-qt": {
+   "url": "https://github.com/adafruit/Adafruit-CCS811-Breakout-PCB",
+   "date": "2026-12-26",
+   "pins": "VCC 3.3V GND SCL SDA !INT !RST !WAKE",
+   "datasheet": "VIN, 3.3V, GND, SDA, SCL, WAKE, RESET, INT",
+   "compared": "pin order and rows read from the STEMMA QT board file"
+  },
+  "ftdi-basic": {
+   "url": "https://github.com/sparkfun/FTDI_Basic_Breakout",
+   "date": "2026-12-26",
+   "pins": "GND CTS VCC TXO RXI DTR",
+   "compared": "pin order read from the maker board file",
+   "datasheet": "GND, CTS, VCC, TXO, RXI, DTR"
+  },
+  "pca9685-servo-driver": {
+   "url": "https://github.com/adafruit/Adafruit-16-Channel-PWM-Servo-Driver-PCB",
+   "date": "2026-12-26",
+   "pins": "V+ VCC SDA SCL OE GND",
+   "compared": "pin order read from the maker board file",
+   "datasheet": "V+, VCC, SDA, SCL, OE, GND"
   }
  }
 }

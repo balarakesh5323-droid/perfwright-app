@@ -299,7 +299,10 @@ function pinNames(p, cat, cell, X, Y, bottom) {
     midY = (Y(body.y0) + Y(body.y1 - 1)) / 2,
     // pins in columns are named beside them, pins in rows above or below
     columns = new Set(holes.map(h => h.x)).size < new Set(holes.map(h => h.y)).size,
-    fs = cell * 0.4;
+    fs = cell * 0.4,
+    // two rows of pins right next to each other are named away from each other, or the names would cross
+    rows = [...new Set(holes.map(h => h.y))].sort((a, b) => a - b),
+    tight = rows.length === 2 && rows[1] - rows[0] <= 2;
   const named = holes.map(h => {
     const name = esc(
         String(def.pins.find(q => q.n === h.pin)?.name ?? h.name)
@@ -312,7 +315,7 @@ function pinNames(p, cat, cell, X, Y, bottom) {
       const right = x <= midX;
       return `<text x="${x + (right ? 1 : -1) * cell * 0.3}" y="${y + fs * 0.35}" text-anchor="${right ? 'start' : 'end'}">${name}</text>`;
     }
-    const up = y >= midY;
+    const up = tight ? h.y === rows[0] : y >= midY;
     return `<text transform="translate(${x + fs * 0.35} ${y + (up ? -1 : 1) * cell * 0.3}) rotate(-90)" text-anchor="${up ? 'start' : 'end'}">${name}</text>`;
   });
   return `<g class="pin-names" font-family="Plex Mono, monospace" font-size="${fs}" fill="#fff" fill-opacity="${bottom ? 0.6 : 0.85}" stroke="#0b0f14" stroke-opacity=".7" stroke-width="${fs * 0.28}" paint-order="stroke" pointer-events="none">${named.join('')}</g>`;

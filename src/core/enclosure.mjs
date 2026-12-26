@@ -280,11 +280,16 @@ export function checkEnclosure(doc, cat) {
     }
   const board = boardRoom(doc, cat, b),
     mm = v => +v.toFixed(1);
-  if (!within(board, cavity(b)))
+  if (!within(board, cavity(b))) {
+    const room = b.ih - STANDOFF - dimsOf(doc.board).thickness,
+      tall = doc.parts.filter(p => !p.onCase && cat.get(p.id) && partDef(p, cat).g.h > room),
+      names = tall.map(p => `${p.ref} (${partDef(p, cat).g.h} mm)`).join(', ');
     warn(
-      `The board does not fit there: it is ${mm(board.w)} x ${mm(board.h)} mm and ${mm(board.height)} mm high with its parts, the box has ${b.il} x ${b.iw} x ${b.ih} mm inside.`,
+      `The board does not fit there: it is ${mm(board.w)} x ${mm(board.h)} mm and ${mm(board.height)} mm high with its parts, the box has ${b.il} x ${b.iw} x ${b.ih} mm inside.` +
+        (tall.length ? ` Too tall: ${names}; there is room for ${mm(Math.max(0, room))} mm above the board.` : ''),
+      tall.map(p => p.ref),
     );
-  else
+  } else
     for (const { part, at } of placed) {
       const body = at && bodyRoom(b, part, at);
       if (body && meet(body, board)) warn(`${part.ref} collides with the board or a part on it.`, [part.ref]);

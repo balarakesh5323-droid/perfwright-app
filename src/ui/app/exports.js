@@ -26,6 +26,10 @@ const EXPORTS = {
         blob: new Blob([makeZip(r.files)], { type: 'application/zip' }),
       })),
   },
+  step: {
+    title: 'STEP model of the board',
+    make: () => ({ name: fileName() + '.step', text: stepFile(doc, cat, fileName()) }),
+  },
   svg: { title: 'Board SVG', make: () => ({ name: 'board.svg', text: svg(doc, cat, { view: boardSide() }) }) },
   png: {
     title: 'Board PNG',
@@ -51,7 +55,7 @@ const EXPORTS = {
 const EXPORT_GROUPS = [
   ['Project', ['json', 'backup']],
   ['Lists and reports', ['bom', 'shopping', 'wires', 'net', 'report']],
-  ['Drawings and guide', ['pdf', 'guide', 'print', 'cuts', 'schem', 'svg', 'png']],
+  ['Drawings and guide', ['pdf', 'guide', 'print', 'cuts', 'schem', 'svg', 'png', 'step']],
   ['PCB and circuit', ['kicadpcb', 'gerber', 'spice']],
   ['Code', ['sketch', 'python']],
 ];
