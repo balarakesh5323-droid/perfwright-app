@@ -151,11 +151,12 @@ function groupMove(s) {
     if (!box.b && box.a.join() === mouse.join()) return true;
     box.b = mouse;
     s.querySelector('.ghost')?.remove();
-    const x0 = Math.min(box.a[0], mouse[0]),
+    // cx mirrors on the solder side, so the frame stays under the pointer there too
+    const x0 = Math.min(cx(box.a[0]), cx(mouse[0])) - CELL / 2,
       y0 = Math.min(box.a[1], mouse[1]),
       g = document.createElementNS(NS, 'g');
     g.setAttribute('class', 'ghost');
-    g.innerHTML = `<rect x="${x0 * CELL}" y="${y0 * CELL}" width="${(Math.abs(box.a[0] - mouse[0]) + 1) * CELL}" height="${(Math.abs(box.a[1] - mouse[1]) + 1) * CELL}" rx="4" fill="${INK.a}" fill-opacity=".18" stroke="${INK.a}" stroke-width="2"/>`;
+    g.innerHTML = `<rect x="${x0}" y="${y0 * CELL}" width="${(Math.abs(box.a[0] - mouse[0]) + 1) * CELL}" height="${(Math.abs(box.a[1] - mouse[1]) + 1) * CELL}" rx="4" fill="${INK.a}" fill-opacity=".18" stroke="${INK.a}" stroke-width="2"/>`;
     s.appendChild(g);
     return true;
   }

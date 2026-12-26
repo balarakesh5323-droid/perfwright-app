@@ -1409,6 +1409,31 @@ with sync_playwright() as p:
     )
     check("on a short phone Fit shows the whole board above an open panel", room[1] <= room[0] + 1, room)
 
+    two = b.new_context(viewport={"width": 1440, "height": 900}).new_page()
+    two.on("pageerror", lambda e: logs.append("TWO " + str(e)))
+    two.goto((root / "dist" / "index.html").as_uri())
+    two.click('#gallery [data-demo="555 blinker 2 Hz"]')
+    two.click('#modes [data-mode="simulate"]')
+    two.wait_for_selector("#stage #ov > *", state="attached")
+    two.click('#modes [data-mode="design"]')
+    two.click('#zoom [data-z="-"]')
+    check("nothing of the simulation stays on the board in Design", two.locator("#stage #ov > *").count() == 0)
+    two.click("#vbot")
+    face = two.locator("#stage svg").first.bounding_box()
+    start = (face["x"] + face["width"] * 0.02, face["y"] + face["height"] * 0.02)
+    end = (face["x"] + face["width"] * 0.35, face["y"] + face["height"] * 0.9)
+    two.mouse.move(*start)
+    two.mouse.down()
+    two.mouse.move(*end, steps=8)
+    frame = two.locator("#stage .ghost rect").bounding_box()
+    hole = face["width"] / int(two.input_value("#cols"))
+    check(
+        "on the solder side the selection frame is under the pointer, not mirrored",
+        abs(frame["x"] - start[0]) <= hole and abs(frame["x"] + frame["width"] - end[0]) <= hole,
+        (start, end, frame),
+    )
+    two.mouse.up()
+
     # a phone: one panel at a time, and fingers
     phone = b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True).new_page()
     phone.on("pageerror", lambda e: logs.append("PHONE " + str(e)))

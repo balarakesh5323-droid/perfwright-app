@@ -75,7 +75,9 @@ function drawBoard() {
   // the solder side is the mirror image: the same holes stay in sight when the board is turned over
   const turned = view !== drawnSide;
   drawnSide = view;
-  const shown = simOn ? [...stage.querySelectorAll(':scope > svg > :is(#screens, #ov)')] : [];
+  // the screens keep their pictures from one drawing to the next, only while the simulation is what is shown.
+  // What lights and the voltages are painted anew, so nothing of an old drawing stays on the board.
+  const shown = simOn && tab === 'sim' && !simError ? [...stage.querySelectorAll(':scope > svg > #screens')] : [];
   stage.innerHTML = boardPicture(doc, {
     view: tool !== 'select' && tool !== 'note' && view === 'top' ? 'both' : view,
     erase: tool === 'erase',
