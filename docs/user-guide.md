@@ -1,25 +1,20 @@
 # User guide
 
-- [Finding things](#finding-things)
-- [Projects](#projects)
-- [Hole numbers](#hole-numbers)
-- [Placing parts](#placing-parts)
-- [Keeping a part in place](#keeping-a-part-in-place)
-- [Wiring](#wiring)
-- [Mounting holes](#mounting-holes)
-- [Stripboard](#stripboard)
-- [Working on several parts](#working-on-several-parts)
-- [Describing a circuit](#describing-a-circuit)
-- [Modules with another pin order](#modules-with-another-pin-order)
-- [Your own parts](#your-own-parts)
-- [Checks](#checks)
-- [Simulate](#simulate)
-- [Build](#build)
-- [Real part values](#real-part-values)
-- [Parts drawer](#parts-drawer)
-- [Fault finder](#fault-finder)
-- [Import and export](#import-and-export)
-- [Shortcuts](#shortcuts)
+Everything Perfwright does, grouped by what you want to do. You do not need to read it all.
+
+Just starting? Do [Your first board](getting-started.md), then the [Tutorials](tutorials.md). Quick answers are in the [FAQ](faq.md).
+
+| I want to | Sections |
+|---|---|
+| The basics | [Modes](#modes) · [The next step](#the-next-step) · [Finding things](#finding-things) · [Projects](#projects) · [On a phone or tablet](#on-a-phone-or-tablet) |
+| Put parts on the board | [Placing parts](#placing-parts) · [Describing a circuit](#describing-a-circuit) · [Hole numbers](#hole-numbers) · [Keeping a part in place](#keeping-a-part-in-place) · [Standing parts](#standing-parts) · [Working on several parts](#working-on-several-parts) · [Notes and name tags](#notes-and-name-tags) |
+| Connect them | [Wiring](#wiring) · [The schematic](#the-schematic) · [Turning the board](#turning-the-board) |
+| Choose the board | [Board settings](#board-settings) · [Stripboard](#stripboard) · [Breadboard](#breadboard) · [Mounting holes](#mounting-holes) · [Parts on the case](#parts-on-the-case) · [Case and drill template](#case-and-drill-template) · [Optimise layout](#optimise-layout) |
+| Parts and pinouts | [Can you trust a part?](#can-you-trust-a-part) · [Modules with another pin order](#modules-with-another-pin-order) · [Your own parts](#your-own-parts) |
+| Check and simulate | [Checks](#checks) · [Simulate](#simulate) · [Real part values](#real-part-values) |
+| Build the real thing | [Parts drawer](#parts-drawer) · [Wires to cut](#wires-to-cut) · [Build](#build) · [Fault finder](#fault-finder) · [Compare with a photo](#compare-with-a-photo) · [Print](#print) |
+| Share, export and keep | [Sharing a board](#sharing-a-board) · [Back up and restore](#back-up-and-restore) · [Version history](#version-history) · [3D view](#3d-view) · [Import and export](#import-and-export) · [Making a printed circuit board](#making-a-printed-circuit-board) |
+| Make it yours | [Layout and settings](#layout-and-settings) · [Using it without a network](#using-it-without-a-network) · [Shortcuts](#shortcuts) |
 
 ## Modes
 
@@ -35,6 +30,16 @@ The four buttons at the top set what the window is for. On a phone they are the 
 ## The next step
 
 A line above the board says which of six stages comes next (parts, wiring, checks, simulate, solder, test), with a hint and one button that takes you there. The number turns red when a stage needs attention. Changing the circuit after simulating it brings Simulate back.
+
+## Finding things
+
+`Ctrl`/`Cmd` + `K` searches commands, parts, projects, blocks and demos. `?` lists the shortcuts. It also finds a part or a net on your board, selects every part on a net or of one kind, and copies the parts list or the wire list to the clipboard. `F8` and `Shift` + `F8` step through the findings of the checks.
+
+The status bar names the hole under the pointer. Click the net, error or wiring count there to open its panel, or the board size to open the board settings.
+
+## Projects
+
+Type the name at the top. Work is saved as you go. The folder button lists every project, where you can open, duplicate or delete them. A new project never overwrites the one before. A demo you have not changed is not kept.
 
 ## On a phone or tablet
 
@@ -54,34 +59,6 @@ Build a board on the computer, then open the project file on the phone and follo
 
 On a phone, **Import** and **New project** are in the **⋯** menu at the top, next to the demo circuits.
 
-## Finding things
-
-`Ctrl`/`Cmd` + `K` searches commands, parts, projects, blocks and demos. `?` lists the shortcuts. It also finds a part or a net on your board, selects every part on a net or of one kind, and copies the parts list or the wire list to the clipboard. `F8` and `Shift` + `F8` step through the findings of the checks.
-
-The status bar names the hole under the pointer. Click the net, error or wiring count there to open its panel, or the board size to open the board settings.
-
-## Projects
-
-Type the name at the top. Work is saved as you go. The folder button lists every project, where you can open, duplicate or delete them. A new project never overwrites the one before. A demo you have not changed is not kept.
-
-## Sharing a board
-
-**Share a link** (in the **More** menu at the top, or Ctrl+K) makes a link that holds the whole project: parts, wiring, the program, your own parts and your build progress. Photos are left out. Nothing is uploaded. Everything is in the part of the address after `#`, which browsers do not send to a server. Anyone who has the link can read it, so do not share a program with a password in it.
-
-Opening a link shows the board, its parts and its nets, read only. **Open a copy** adds it to your projects, next to the ones you have. No program runs until you open the copy and go to Simulate.
-
-A link needs the page to be on the web. If you use the single file or the desktop app, the link points to `https://cvcvka5.github.io/perfwright-app/`, and works once the page is published there. A large project makes a long link, which some chat apps cut; export the file then.
-
-## Using it without a network
-
-The single file `index.html` works from your disk as it always has. A copy on a web server (the folder `dist/web` after a build) also keeps itself in the browser, so it opens without a network and can be installed from the browser's menu.
-
-## Hole numbers
-
-The build steps name holes as `(column, row)`, counted from `(0,0)` at the top left of the component side. The same numbers run along the top and left of the board, so you can find a hole without counting. On the solder side the column numbers run from right to left, as the holes do when you turn the board over. A small board on screen shows every fifth number.
-
-They are also on the two board pictures of the printed build guide and on the 1:1 print sheet.
-
 ## Placing parts
 
 Search the library by name, pin or type, in any word order. Click a part and then the board, or drag it over.
@@ -98,26 +75,28 @@ Turn Auto off again to do all of this by hand.
 
 Each part takes the room of its body, not only of its pins. `src/catalog/sizes.json` gives, for every part in the catalogue, either the size and the maker's drawing or page it comes from, with a USB plug or a board edge that sticks out included, or says that the size is unverified and why. An unverified part has a typical size, so measure it before you build around it: **Measure mine** changes it. Bodies may touch: the checks report parts that overlap, and no gap is added for assembly.
 
-## Board settings
+## Describing a circuit
 
-The gear next to the board size opens them in a box. They are saved with the project.
+The box at the top right understands:
 
-The button beside the gear, **Fit the board to the layout**, moves everything into the corner and cuts the board down to the smallest size that holds it, with room around mounting holes. On a narrow window the same button is inside the box. Ctrl+Z puts the old board back.
+- `555 blinker 2 Hz`
+- `LED from 5 V 10 mA`, `6 white LEDs on 12 V`
+- `night light`: an LED that lights in the dark
+- `MOSFET switch for a 12 V motor`
+- `op amp gain 11`
+- `5 V regulator`, `3.3 V supply`, `LM317 7.5 V`
+- `divider 9 to 3.3`
+- `low pass 1 kHz`, `high pass 1 kHz`
+- `traffic light`
+- a part with a board: `HC-SR04 with Arduino`, `BME280 with Pico`, `BME280 with ESP32-S3`
 
-| Setting | Range | Usual |
-|---|---|---|
-| Columns and rows | 6 to 120, 6 to 80 | |
-| Hole spacing | 1 to 10 mm | 2.54 mm |
-| Edge beyond the outer holes | 0.5 to 15 mm | half the spacing |
-| Board thickness | 0.4 to 5 mm | 1.6 mm |
+It is a set of recipes, not a language model. It says so when it does not understand.
 
-Parts keep their size in mm, so wider holes mean a part covers fewer of them and closer holes more. Pins stay in the holes they were in: check that the parts you use really bend or fit to your spacing, because chips and headers are made for 2.54 mm. The status line, the 3D view, the case template, the wire cut sheet and the 1:1 prints all use your numbers. A breadboard keeps its own spacing.
+## Hole numbers
 
-To change the size of a part, pick it under **Part sizes**. **Usual 2.54 mm board** puts the board back.
+The build steps name holes as `(column, row)`, counted from `(0,0)` at the top left of the component side. The same numbers run along the top and left of the board, so you can find a hole without counting. On the solder side the column numbers run from right to left, as the holes do when you turn the board over. A small board on screen shows every fifth number.
 
-## Standing parts
-
-A resistor or an axial diode can stand on end, over two neighbouring holes, when there is no room to lay it down. Select it and press `U`, or use **Stand up or lay flat** in the part panel or the right-click menu. The body sits over pin 1 and the other lead bends down into the next hole. The height limit counts the standing height, and the build step tells you which way to bend. Press `U` again to lay it flat.
+They are also on the two board pictures of the printed build guide and on the 1:1 print sheet.
 
 ## Keeping a part in place
 
@@ -125,16 +104,25 @@ A connector often has to sit at the edge where the case has its opening. Put it 
 
 ![A part kept in place has a dashed frame](images/keep-in-place.png)
 
-## Optimise layout
+## Standing parts
 
-**Optimise layout** (Tools tab, under Improve) starts from the board as it is and moves, turns and swaps parts to use less wire, fewer jumpers and less room. It routes what it tries, so the numbers it shows are those of a routed board.
+A resistor or an axial diode can stand on end, over two neighbouring holes, when there is no room to lay it down. Select it and press `U`, or use **Stand up or lay flat** in the part panel or the right-click menu. The body sits over pin 1 and the other lead bends down into the next hole. The height limit counts the standing height, and the build step tells you which way to bend. Press `U` again to lay it flat.
 
-- A bar shows how far it is. **Stop** ends it and keeps the best board found by then.
-- **Now** and **Found** compare the copper to lay, the jumpers, the room used, and the checks.
-- **Apply** takes the new layout as one step, so one **Undo** brings the old one back. **Apply on** a smaller size also cuts the board down to the layout.
-- Parts kept in place do not move, mounting holes stay free, and parts that copper laid by hand reaches stay where they are.
+## Working on several parts
 
-It takes a few seconds to about a minute. The same board gives the same result. In the desktop app the search runs on the page itself, so the window answers a little slower while it searches.
+Drag a box around parts, or `Shift`-click them. Then drag, use the arrow keys, copy, cut, paste or delete. Copies keep the wiring between the copied parts. Supply and ground nets join the ones already on the board.
+
+`Ctrl K` aligns the selected parts left or by their tops, and spaces three or more evenly across or down. `L` locks or frees them all, and `R` turns them as one piece. Selected resistors, capacitors, diodes or LEDs can be given one value together.
+
+**Save as a block** keeps a selection for any project. Blocks are in the library under **Yours**, next to a few ready-made ones.
+
+## Notes and name tags
+
+Pick **Note** in the toolbar, or press `N`. Click a hole to write there: a supply, a signal, where the motor goes. Click a note to change or remove it, and drag it to move it.
+
+The same tool moves the name tags of parts. Drag a tag off whatever it covers, and click it to put it back.
+
+Notes show on both sides of the board, and notes and tags are on the build step pictures, the 1:1 print sheet and the board pictures. They are saved with the project. The 3D view and the schematic leave them out.
 
 ## Wiring
 
@@ -153,10 +141,6 @@ It takes a few seconds to about a minute. The same board gives the same result. 
 Wiring two loose pins by hand also puts them on one net. A wire that joins two different nets is kept and reported as a short.
 
 The routing style changes the trade-off between bridges, bends and jumpers. **Tools > Compare routers** shows all four results.
-
-## Turning the board
-
-The solder side button, or `F`, turns the board over. The turn button, or `O`, turns the view a quarter at a time. Only the view turns; the layout stays as it is.
 
 ## The schematic
 
@@ -186,6 +170,51 @@ What you choose in one view stays chosen in the other: a part, a pin, or the net
 To build a circuit from nothing: start a new project, open Schematic, add the parts and set their values in **Part**, wire and label them, then run **Tools > Auto-place** and **Route**.
 
 On a phone the schematic opens on one part, with a small map of the sheet. The arrows step through the parts, **Whole sheet** shows everything and **Pin list** reads the connections as text.
+
+## Turning the board
+
+The solder side button, or `F`, turns the board over. The turn button, or `O`, turns the view a quarter at a time. Only the view turns; the layout stays as it is.
+
+## Board settings
+
+The gear next to the board size opens them in a box. They are saved with the project.
+
+The button beside the gear, **Fit the board to the layout**, moves everything into the corner and cuts the board down to the smallest size that holds it, with room around mounting holes. On a narrow window the same button is inside the box. Ctrl+Z puts the old board back.
+
+| Setting | Range | Usual |
+|---|---|---|
+| Columns and rows | 6 to 120, 6 to 80 | |
+| Hole spacing | 1 to 10 mm | 2.54 mm |
+| Edge beyond the outer holes | 0.5 to 15 mm | half the spacing |
+| Board thickness | 0.4 to 5 mm | 1.6 mm |
+
+Parts keep their size in mm, so wider holes mean a part covers fewer of them and closer holes more. Pins stay in the holes they were in: check that the parts you use really bend or fit to your spacing, because chips and headers are made for 2.54 mm. The status line, the 3D view, the case template, the wire cut sheet and the 1:1 prints all use your numbers. A breadboard keeps its own spacing.
+
+To change the size of a part, pick it under **Part sizes**. **Usual 2.54 mm board** puts the board back.
+
+## Stripboard
+
+Choose **Stripboard** in the toolbar, next to the board size. The parts are arranged again, because every row of holes is now one strip of copper. Strips run from left to right.
+
+- Two pins in the same row are connected, unless the strip is cut between them. Rows of pins, such as headers, are turned across the strips.
+- **Route** adds the track cuts and the jumpers. Cuts are shown as crosses.
+- **Cut track** (`T`) cuts the strip at the hole you click. `Shift`-click cuts with a knife between that hole and the one to its right. Click again to undo. Your own cuts are kept.
+- Checks reports pins that share a strip and should not.
+- Build starts with the cuts, seen from the copper side.
+
+![The 555 blinker on stripboard](images/stripboard.png)
+
+Parts with two rows of pins side by side, such as double-row headers, need the copper cut between neighbouring holes. Route marks these knife cuts with a short line, and Build tells you which two holes to part. Check each one with a meter.
+
+## Breadboard
+
+Try a circuit on a solderless breadboard before you solder it. Choose **Move to breadboard** (press `Ctrl`+`K`, or pick Breadboard in the board list). The parts and nets stay as they are, the parts get new places, and jumpers make the connections. Undo brings the old board back.
+
+The board has the usual copper: in each column, rows a to e are one strip and rows f to j another, with a gap between them, and a plus and a minus rail run along the top and along the bottom. There are two sizes, 30 and 63 columns. Ground and the supplies go on the rails.
+
+Checks works as on a soldered board and also reports a leg over a place with no hole, two legs in one hole, and two nets joined through one row. Build gives the steps in the names printed on a breadboard, such as `e12` or `+ rail 5`. Nothing on the board is soldered. The cut list allows 7 mm at each end of a jumper.
+
+Some parts cannot go on a breadboard, mostly connectors and modules with two rows of pins side by side (their two pins would share a strip) and Raspberry Pi boards. The message names them. **Move to perfboard**, on the Checks tab, takes the same parts and nets back.
 
 ## Mounting holes
 
@@ -219,72 +248,34 @@ The panel warns about bodies that collide, holes that run off a face or into a w
 
 **Print sheet 1:1** and **Drill template (SVG)** give each face that gets a hole, in true size, as seen from outside the closed box. Print at 100 % and check that the test line measures 50 mm.
 
-## Stripboard
+## Optimise layout
 
-Choose **Stripboard** in the toolbar, next to the board size. The parts are arranged again, because every row of holes is now one strip of copper. Strips run from left to right.
+**Optimise layout** (Tools tab, under Improve) starts from the board as it is and moves, turns and swaps parts to use less wire, fewer jumpers and less room. It routes what it tries, so the numbers it shows are those of a routed board.
 
-- Two pins in the same row are connected, unless the strip is cut between them. Rows of pins, such as headers, are turned across the strips.
-- **Route** adds the track cuts and the jumpers. Cuts are shown as crosses.
-- **Cut track** (`T`) cuts the strip at the hole you click. `Shift`-click cuts with a knife between that hole and the one to its right. Click again to undo. Your own cuts are kept.
-- Checks reports pins that share a strip and should not.
-- Build starts with the cuts, seen from the copper side.
+- A bar shows how far it is. **Stop** ends it and keeps the best board found by then.
+- **Now** and **Found** compare the copper to lay, the jumpers, the room used, and the checks.
+- **Apply** takes the new layout as one step, so one **Undo** brings the old one back. **Apply on** a smaller size also cuts the board down to the layout.
+- Parts kept in place do not move, mounting holes stay free, and parts that copper laid by hand reaches stay where they are.
 
-![The 555 blinker on stripboard](images/stripboard.png)
+It takes a few seconds to about a minute. The same board gives the same result. In the desktop app the search runs on the page itself, so the window answers a little slower while it searches.
 
-Parts with two rows of pins side by side, such as double-row headers, need the copper cut between neighbouring holes. Route marks these knife cuts with a short line, and Build tells you which two holes to part. Check each one with a meter.
+The Tools tab has more helpers under **Improve** and **Check**:
 
-## Breadboard
+| Tool | What it does |
+|---|---|
+| Fewer jumpers | Trades wires for solder bridges |
+| Smallest board | Shows which stock board sizes still route |
+| Electrical check | Missing LED resistors, clashes, decoupling and voltage levels |
+| Power budget | The load on each supply |
 
-Try a circuit on a solderless breadboard before you solder it. Choose **Move to breadboard** (press `Ctrl`+`K`, or pick Breadboard in the board list). The parts and nets stay as they are, the parts get new places, and jumpers make the connections. Undo brings the old board back.
+## Can you trust a part?
 
-The board has the usual copper: in each column, rows a to e are one strip and rows f to j another, with a gap between them, and a plus and a minus rail run along the top and along the bottom. There are two sizes, 30 and 63 columns. Ground and the supplies go on the rails.
+The **Part** panel says what each pinout rests on. **Copy pinout** under the pinout puts the pin numbers and names on the clipboard.
 
-Checks works as on a soldered board and also reports a leg over a place with no hole, two legs in one hole, and two nets joined through one row. Build gives the steps in the names printed on a breadboard, such as `e12` or `+ rail 5`. Nothing on the board is soldered. The cut list allows 7 mm at each end of a jumper.
-
-Some parts cannot go on a breadboard, mostly connectors and modules with two rows of pins side by side (their two pins would share a strip) and Raspberry Pi boards. The message names them. **Move to perfboard**, on the Checks tab, takes the same parts and nets back.
-
-## Back up and restore
-
-Everything lives in this browser, so clearing its data clears your work. "Back up everything" (in Projects, or the Export menu) saves one file with all your projects and their versions, your own parts, saved blocks, the drawer, measured sizes and pin orders. "Restore a backup" reads it back, here or on another computer. It only adds: nothing you already have is overwritten, and restoring the same file twice changes nothing. Settings are not in the file.
-
-## Version history
-
-The clock button next to the project name (on a phone: search for "version") keeps the board under a name of your choosing. Do it before a change you might regret, such as moving to stripboard. Restore brings that board back, and one Undo returns to where you were. **Open as new** starts a project from that version and leaves this one as it is. A project holds up to 30 versions, the oldest one making room for the next. They stay in this browser with the project and are not part of an exported file.
-
-Route and Auto-place keep a version first, named "Before routing" or "Before auto-place", and say what they changed. The same window lists your recent changes, so you can undo back to any of them.
-
-## Notes and name tags
-
-Pick **Note** in the toolbar, or press `N`. Click a hole to write there: a supply, a signal, where the motor goes. Click a note to change or remove it, and drag it to move it.
-
-The same tool moves the name tags of parts. Drag a tag off whatever it covers, and click it to put it back.
-
-Notes show on both sides of the board, and notes and tags are on the build step pictures, the 1:1 print sheet and the board pictures. They are saved with the project. The 3D view and the schematic leave them out.
-
-## Working on several parts
-
-Drag a box around parts, or `Shift`-click them. Then drag, use the arrow keys, copy, cut, paste or delete. Copies keep the wiring between the copied parts. Supply and ground nets join the ones already on the board.
-
-`Ctrl K` aligns the selected parts left or by their tops, and spaces three or more evenly across or down. `L` locks or frees them all, and `R` turns them as one piece. Selected resistors, capacitors, diodes or LEDs can be given one value together.
-
-**Save as a block** keeps a selection for any project. Blocks are in the library under **Yours**, next to a few ready-made ones.
-
-## Describing a circuit
-
-The box at the top right understands:
-
-- `555 blinker 2 Hz`
-- `LED from 5 V 10 mA`, `6 white LEDs on 12 V`
-- `night light`: an LED that lights in the dark
-- `MOSFET switch for a 12 V motor`
-- `op amp gain 11`
-- `5 V regulator`, `3.3 V supply`, `LM317 7.5 V`
-- `divider 9 to 3.3`
-- `low pass 1 kHz`, `high pass 1 kHz`
-- `traffic light`
-- a part with a board: `HC-SR04 with Arduino`, `BME280 with Pico`, `BME280 with ESP32-S3`
-
-It is a set of recipes, not a language model. It says so when it does not understand.
+- **Pins checked against datasheet** means that someone compared the pin names, one by one, with the maker's datasheet. **Datasheet** opens it. The mark covers the pins only, not the body size, and it goes away when you give the part your own pin order. 97 common chips, boards, modules, transistors, regulators and diodes carry it; a part without the mark may still be right, it just has not been compared.
+- **1:1 footprint** saves a sheet with the holes and the body at true size. Print it at 100 %, measure the 50 mm line, and lay your module on it.
+- **Measure mine**: modules differ from seller to seller. Enter the pin spacing and the body size you measured. The part keeps its pins and names and takes your size, in this project and on new boards, and it shows under **Yours**. Projects you share carry the size with them.
+- **Report wrong pinout** opens a GitHub issue with the part filled in. Nothing is sent until you submit it there.
 
 ## Modules with another pin order
 
@@ -299,15 +290,6 @@ Choose **New part** above the part list, or **Describe a part** under **Yours**.
 To make a sensor, choose **Add a value** at the bottom of the form. Give it a name, a unit and a range, pick the signal pin, and say what voltage the pin has at each end of the range. In Simulate the value has a slider under **Inputs**, and a sketch reads it with `analogRead`. A part can have up to four values and needs a `GND` pin. Only analog outputs are simulated, not I2C or other data.
 
 Your parts are saved in your library and travel inside project files. A part of your own can carry a link to its datasheet.
-
-## Can you trust a part?
-
-The **Part** panel says what each pinout rests on. **Copy pinout** under the pinout puts the pin numbers and names on the clipboard.
-
-- **Pins checked against datasheet** means that someone compared the pin names, one by one, with the maker's datasheet. **Datasheet** opens it. The mark covers the pins only, not the body size, and it goes away when you give the part your own pin order. 50 common chips, boards, transistors, regulators and diodes carry it; a part without the mark may still be right, it just has not been compared.
-- **1:1 footprint** saves a sheet with the holes and the body at true size. Print it at 100 %, measure the 50 mm line, and lay your module on it.
-- **Measure mine**: modules differ from seller to seller. Enter the pin spacing and the body size you measured. The part keeps its pins and names and takes your size, in this project and on new boards, and it shows under **Yours**. Projects you share carry the size with them.
-- **Report wrong pinout** opens a GitHub issue with the part filled in. Nothing is sent until you submit it there.
 
 ## Checks
 
@@ -324,7 +306,11 @@ Put a voltage rating in a capacitor's value, such as `100u 16V`, to have it chec
 
 ## Simulate
 
-The circuit runs in real time. **Inputs** lists everything you can work: switches, push buttons, keys, potentiometers and sensor values, each with the name it has on the board.
+The circuit runs in real time. Nothing to set up: open **Simulate**.
+
+### Switches and sensors
+
+**Inputs** lists everything you can work: switches, push buttons, keys, potentiometers and sensor values, each with the name it has on the board.
 
 - A push button is closed while you hold **Press**, or the button on the board. **Lock** (or `Shift` + click on the board) keeps it closed.
 - A switch is set with its two buttons, or by clicking it on the board.
@@ -332,17 +318,17 @@ The circuit runs in real time. **Inputs** lists everything you can work: switche
 
 Click a pin, a wire, a part or a net in the list to put it on the scope.
 
+### Voltages and the scope
+
 The copper is coloured by voltage: grey is ground, red the highest supply. Point at a pin to read its voltage.
 
 A click plots what is under it, and a second click takes it off. A pin or a wire gives its voltage. A part with two ends gives the voltage across it, and where the simulator works out its current, the current in a second chart and the average power.
 
 The **scope** draws up to four nets. Under it are the lowest, highest and mean voltage of each, and for a repeating signal its frequency and the share of time it is high. A repeating signal on the first net holds the picture still. Choose the time across the screen, from 20 ms to 10 s. Press Pause and point at the curve to read a single moment, or drag across it to measure between two points. It can stop the circuit when the first net rises or falls, and save the curves as CSV or as a picture.
 
+### Pins over time
+
 While a program runs, **Pins over time** shows every pin of the board that changes, one under the other, with the bytes sent over I2C, SPI and serial. Click a message to see it on the pins. Scroll to zoom, drag to go back in time. "Save as VCD" writes a file for PulseView or GTKWave.
-
-### Datasheet
-
-**Export > Datasheet (PDF)** asks for the project's name, and if you like a description, author and version. The PDF has a cover, parts, pinouts, the schematic, both sides of the board, the 3D view and the assembly steps, on a pale background that is cheap to print. With **Match real size** the board pages print 1:1 with a ruler to check against, over several pages for a large board. The headings, tables and steps can be selected and searched; labels inside the drawings cannot.
 
 ### More than one board
 
@@ -370,9 +356,13 @@ While a sketch is stopped the circuit stands still, so you can point at pins and
 
 Problems are listed under the code with their line. Click one to go there. Some are about the wiring, such as a pin that is used in the code but not connected on the board.
 
+#### Libraries and `.hex` files
+
 The editor understands the C++ that most sketches use, including functions, arrays, structs, classes, pointers and `String`. Numbers have the same size as on a real Nano, so an `int` overflows at 32,767 here too. These libraries are included: Wire, Servo, EEPROM, SPI, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH110X (the SH1106), Adafruit_ST7735, Adafruit_ST7789, Adafruit_ILI9341, RTClib, BH1750, and the Adafruit libraries for BME280, BMP280, AHTX0, SHT31, MPU6050, INA219 and ADS1X15, plus DHT, OneWire, DallasTemperature, LiquidCrystal, TM1637Display, LedControl, Keypad, Stepper, Adafruit_NeoPixel, HX711, max6675, Adafruit_MAX31855, Adafruit_MCP3008, Adafruit_MCP23X17, Adafruit_MCP4725 and PCF8574. Templates, inheritance, `long long`, timer interrupts and direct register access are not.
 
 For other libraries, compile in the Arduino IDE with **Sketch > Export compiled binary** and load the `.ino.hex` file. That runs the real machine code.
+
+#### Parts that answer a program
 
 Digital pins, pull-ups, PWM, analog inputs, timers, interrupts, EEPROM, serial and SPI work either way, and so do a distance sensor, a servo, a passive buzzer and these I2C devices:
 
@@ -392,6 +382,8 @@ Digital pins, pull-ups, PWM, analog inputs, timers, interrupts, EEPROM, serial a
 | MCP4725: a voltage output | `0x62` |
 
 A device answers only when it is wired to A4 and A5 and has power, so this also tests your wiring. Many modules have a pin that changes the address, such as ADDR, SDO or AD0. That works here too, and the checks warn when two devices share one address. Other I2C devices do not answer.
+
+#### Displays, sensors and motors
 
 Displays work on any pins as well: character LCDs with four or eight data wires, the TM1637 clock display, an 8 x 8 matrix with a MAX7219, a bare MAX7219 scanning a seven-segment display (with its resistor from ISET to the supply), and seven-segment digits driven directly or one after the other. So do the line chips MAX485, MAX232 and MCP2551, the ICL7660 voltage inverter, the LM3914 bar driver and the CD4060 counter with its own oscillator. The trimmer on an LCD's contrast pin fades the letters in and out as on a real one. On your own board, turn it until they show. While the circuit runs, a change to the code takes effect when you stop typing. The AS5600, HMC5883L and TCS34725 boards answer on I2C.
 
@@ -452,22 +444,6 @@ Models are generic. Digital parts react one time step late. Parts without a mode
 
 Voltage regulators need a real input here. The list of parts shows what each one gives and how much heat it makes, and warns when the input is too low or too high, when it is at its current limit, and when it needs a heat sink. The numbers are typical ones from the data sheets, for a part in free air at 25 °C. When the power comes in through a connector and the net has no voltage in its name, a supply that is high enough is assumed and a note says which. Name the net `9V`, for example, to try your own.
 
-## Build
-
-Steps go from low parts to tall ones, then bridges, wires and tests. The board flips by itself. Progress is saved with the project.
-
-The first step lists the wire you need. Each part says which leg goes in which hole and how to recognise it: the stripe on a capacitor, the ring on a diode, the notch on a chip. The printed build guide has the same notes.
-
-`N` goes to the next step that is not done. **Mark all earlier steps done** ticks everything before the current one, for a board you already started. **Reset** clears the ticks on the second press.
-
-Tick **Read each step aloud** to keep your eyes on the board. A foot pedal or a presentation remote works too: Page Down marks a step done and goes on, Page Up goes back.
-
-The last steps are measurements. Type what your meter shows. A right reading ticks the step. After a wrong one, **Find the fault** takes your readings to the fault finder.
-
-## Wires to cut
-
-**Tools > Wires to cut** lists every jumper, and every lead to a part on the case, with its length and colour, so you can cut them all before you solder. The length runs from hole to hole, plus 3 mm to strip at each end. Red and orange are kept for supplies and black for ground. `Ctrl K`, **Copy the wire list**, puts the list on the clipboard. **Sheet to cut on** draws them in true size: print it at 100 %, check that the test line measures 50 mm, lay the wire on it and cut.
-
 ## Real part values
 
 A resistor marked 1k may measure 950 or 1050 ohm, and a cheap electrolytic is often further off. **Tools > Real part values** simulates your circuit with values off by the usual tolerance, first one at a time and then all in the worst direction for each net. The table gives the range each net can end up in and names the part that matters most. If the range is too wide, buy that part with a tighter tolerance.
@@ -479,6 +455,22 @@ It assumes 5 % for resistors and supplies and 20 % for capacitors. Chips, transi
 **Tools > Parts drawer** compares the board with the parts you own. Type how many you have, and it lists what is missing. **Shopping list** saves that as a CSV file. If you have no 1k resistor but some 1.1k, it offers those. It suggests values within 10 %, and never a capacitor rated for a lower voltage.
 
 To add parts that are not on this board, click one in the library and fill in **In my drawer**. When the board is finished, **I built it** takes its parts out. The drawer is stored on this computer and shared by all projects.
+
+## Wires to cut
+
+**Tools > Wires to cut** lists every jumper, and every lead to a part on the case, with its length and colour, so you can cut them all before you solder. The length runs from hole to hole, plus 3 mm to strip at each end. Red and orange are kept for supplies and black for ground. `Ctrl K`, **Copy the wire list**, puts the list on the clipboard. **Sheet to cut on** draws them in true size: print it at 100 %, check that the test line measures 50 mm, lay the wire on it and cut.
+
+## Build
+
+Steps go from low parts to tall ones, then bridges, wires and tests. The board flips by itself. Progress is saved with the project.
+
+The first step lists the wire you need. Each part says which leg goes in which hole and how to recognise it: the stripe on a capacitor, the ring on a diode, the notch on a chip. The printed build guide has the same notes.
+
+`N` goes to the next step that is not done. **Mark all earlier steps done** ticks everything before the current one, for a board you already started. **Reset** clears the ticks on the second press.
+
+Tick **Read each step aloud** to keep your eyes on the board. A foot pedal or a presentation remote works too: Page Down marks a step done and goes on, Page Up goes back.
+
+The last steps are measurements. Type what your meter shows. A right reading ticks the step. After a wrong one, **Find the fault** takes your readings to the fault finder.
 
 ## Fault finder
 
@@ -496,6 +488,36 @@ It then tries every bad joint, reversed diode, wrong resistor and solder bridge 
 
 On a solder side photo of a perfboard the app also compares each of those places with your pin joints and with the bare board next to it. A gap where no solder shows, or something that looks like solder between two nets, gets a red ring and moves to the top of the list. It is a colour comparison: glare and shadow can set it off, a cold or cracked joint looks fine to it, and it skips what a jumper covers. Stripboard is not marked, and neither is a photo where solder and board look too alike. Check every place yourself. The photo stays on your computer and is gone when you close the app.
 
+## Print
+
+The printer button, or `Ctrl P`, prints both sides of the board at true size, each on its own page. In the print dialog keep the scale at 100 %, not "fit to page", and lay the sheet on the board to check it. A board larger than A4 needs larger paper.
+
+In the macOS app the sheets open in your default browser, which shows its print dialog. Set the scale to 100 % there.
+
+**Wires to cut**, **Case and drilling** and the footprint of a part have print buttons of their own.
+
+### Datasheet (PDF)
+
+**Export > Datasheet (PDF)** asks for the project's name, and if you like a description, author and version. The PDF has a cover, parts, pinouts, the schematic, both sides of the board, the 3D view and the assembly steps, on a pale background that is cheap to print. With **Match real size** the board pages print 1:1 with a ruler to check against, over several pages for a large board. The headings, tables and steps can be selected and searched; labels inside the drawings cannot.
+
+## Sharing a board
+
+**Share a link** (in the **More** menu at the top, or Ctrl+K) makes a link that holds the whole project: parts, wiring, the program, your own parts and your build progress. Photos are left out. Nothing is uploaded. Everything is in the part of the address after `#`, which browsers do not send to a server. Anyone who has the link can read it, so do not share a program with a password in it.
+
+Opening a link shows the board, its parts and its nets, read only. **Open a copy** adds it to your projects, next to the ones you have. No program runs until you open the copy and go to Simulate.
+
+A link needs the page to be on the web. If you use the single file or the desktop app, the link points to `https://cvcvka5.github.io/perfwright-app/`, and works once the page is published there. A large project makes a long link, which some chat apps cut; export the file then.
+
+## Back up and restore
+
+Everything lives in this browser, so clearing its data clears your work. "Back up everything" (in Projects, or the Export menu) saves one file with all your projects and their versions, your own parts, saved blocks, the drawer, measured sizes and pin orders. "Restore a backup" reads it back, here or on another computer. It only adds: nothing you already have is overwritten, and restoring the same file twice changes nothing. Settings are not in the file.
+
+## Version history
+
+The clock button next to the project name (on a phone: search for "version") keeps the board under a name of your choosing. Do it before a change you might regret, such as moving to stripboard. Restore brings that board back, and one Undo returns to where you were. **Open as new** starts a project from that version and leaves this one as it is. A project holds up to 30 versions, the oldest one making room for the next. They stay in this browser with the project and are not part of an exported file.
+
+Route and Auto-place keep a version first, named "Before routing" or "Before auto-place", and say what they changed. The same window lists your recent changes, so you can undo back to any of them.
+
 ## 3D view
 
 **3D** in the toolbar shows the board as a solid: parts at the height the checks use, pin joints, solder bridges and jumpers. Jumpers are on the solder side, where the build steps put them. A part taller than the height limit of the project is tinted red.
@@ -512,40 +534,6 @@ On a solder side photo of a perfboard the app also compares each of those places
 **Export > STEP model of the board** is the one to use in CAD. It has boxes only, without pins above the board, wires or colour.
 
 The shapes are simple on purpose. A module is drawn inside the body size the catalogue states, so a module that overhangs its pins on your desk can look smaller here. A browser without WebGL says so, and the .glb export still works.
-
-## Print
-
-The printer button, or `Ctrl P`, prints both sides of the board at true size, each on its own page. In the print dialog keep the scale at 100 %, not "fit to page", and lay the sheet on the board to check it. A board larger than A4 needs larger paper.
-
-In the macOS app the sheets open in your default browser, which shows its print dialog. Set the scale to 100 % there.
-
-**Wires to cut**, **Case and drilling** and the footprint of a part have print buttons of their own.
-
-## Layout and settings
-
-The icons at the left edge show and hide the parts library and the side panel, open search, projects and the demo circuits, leave only the board on screen, and open the settings.
-
-| Keys | What it does |
-|------|--------------|
-| `Ctrl B` | Parts library |
-| `Ctrl Alt B` | Side panel |
-| `Ctrl .` | Only the board, and back |
-| `Ctrl ,` | Settings |
-
-On a Mac, use `Cmd` instead of `Ctrl`. Drag the inner edge of a side bar to change its width; double-click the edge to reset it.
-
-Right-click to get a menu. On a part it rotates, duplicates, locks or removes it. On the empty board it has undo, the views, zoom and routing. On a part in the library or a panel tab it has what belongs to those. Anywhere else it ticks bars on and off, moves the parts library to the other side and resets the layout. Text boxes and the code editor keep the browser's own menu.
-
-The settings page covers the theme, text size, spacing and accent colour, which bars are shown and on which side, hole numbers and part names, Auto and the routing style, the code text size, reading build steps aloud, and the letter for each tool. Search it by any word. A line marks what you have changed, and the arrow beside it puts the default back. The JSON button shows everything as text that you can edit or copy to another computer.
-
-The icon bar, resizing and hiding are for windows wider than a phone. Settings stay in this browser and are not part of a backup.
-## Making a printed circuit board
-
-**Export > KiCad PCB** and **Export > Gerber files for a PCB** turn the circuit into a two-layer board. Parts, board size and mounting holes stay as you placed them. The copper is routed afresh, so your solder traces and jumpers are not copied. Parts on the case get pads where their leads land.
-
-Pads are 1.6 mm with a 1.0 mm drill, tracks 0.4 mm, vias 0.6 mm with a 0.3 mm drill, and copper of different nets stays at least 0.15 mm apart. The holes must be at least 2 mm apart. If a net finds no way, nothing is exported and the net is named.
-
-Before ordering, open the files in KiCad or in your board maker's viewer. Check that each footprint fits the part you own, above all the drill sizes for thick leads and screw terminals. The files are checked by software; no board made from them has been built and tested.
 
 ## Import and export
 
@@ -574,6 +562,37 @@ It also takes a project from [Wokwi](https://wokwi.com), as the downloaded `.zip
 | Print sheet 1:1 | both sides at true size. Print at 100 % and lay it on the board |
 
 ![The 555 blinker as a schematic](images/schematic.png)
+
+## Making a printed circuit board
+
+**Export > KiCad PCB** and **Export > Gerber files for a PCB** turn the circuit into a two-layer board. Parts, board size and mounting holes stay as you placed them. The copper is routed afresh, so your solder traces and jumpers are not copied. Parts on the case get pads where their leads land.
+
+Pads are 1.6 mm with a 1.0 mm drill, tracks 0.4 mm, vias 0.6 mm with a 0.3 mm drill, and copper of different nets stays at least 0.15 mm apart. The holes must be at least 2 mm apart. If a net finds no way, nothing is exported and the net is named.
+
+Before ordering, open the files in KiCad or in your board maker's viewer. Check that each footprint fits the part you own, above all the drill sizes for thick leads and screw terminals. The files are checked by software; no board made from them has been built and tested.
+
+## Layout and settings
+
+The icons at the left edge show and hide the parts library and the side panel, open search, projects and the demo circuits, leave only the board on screen, and open the settings.
+
+| Keys | What it does |
+|------|--------------|
+| `Ctrl B` | Parts library |
+| `Ctrl Alt B` | Side panel |
+| `Ctrl .` | Only the board, and back |
+| `Ctrl ,` | Settings |
+
+On a Mac, use `Cmd` instead of `Ctrl`. Drag the inner edge of a side bar to change its width; double-click the edge to reset it.
+
+Right-click to get a menu. On a part it rotates, duplicates, locks or removes it. On the empty board it has undo, the views, zoom and routing. On a part in the library or a panel tab it has what belongs to those. Anywhere else it ticks bars on and off, moves the parts library to the other side and resets the layout. Text boxes and the code editor keep the browser's own menu.
+
+The settings page covers the theme, text size, spacing and accent colour, which bars are shown and on which side, hole numbers and part names, Auto and the routing style, the code text size, reading build steps aloud, and the letter for each tool. Search it by any word. A line marks what you have changed, and the arrow beside it puts the default back. The JSON button shows everything as text that you can edit or copy to another computer.
+
+The icon bar, resizing and hiding are for windows wider than a phone. Settings stay in this browser and are not part of a backup.
+
+## Using it without a network
+
+The single file `index.html` works from your disk as it always has. A copy on a web server (the folder `dist/web` after a build) also keeps itself in the browser, so it opens without a network and can be installed from the browser's menu.
 
 ## Shortcuts
 

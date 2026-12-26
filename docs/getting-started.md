@@ -1,39 +1,65 @@
-# Getting started
+# Your first board
 
-This takes a 555 LED blinker from idea to solder.
+In five minutes you will make a blinking LED circuit, watch it blink and get the soldering steps for it. You need no parts, no account and no installation.
 
-## 1. Get a circuit
+**Open [the web app](https://cvcvka5.github.io/perfwright-app/)** on a computer. A phone works too: the buttons are at the bottom.
 
-Type `555 blinker 2 Hz` in the box at the top right and press **Build**. The parts are placed and wired. The panel on the right explains the values it picked.
+## The screen in one minute
 
-You can also:
+| Where | What is there |
+|---|---|
+| Top | **Design**, **Code**, **Simulate** and **Build**: the four things you can do |
+| Left | The parts you can add |
+| Middle | Your board |
+| Right | About the selected part, the checks, the connections (**Nets**) and the **Tools** |
+| Above the board | A line that says what to do next, with a button that does it |
 
-- pick a **demo**
-- drag parts from the library. With **Auto** on, a part arrives with its power, helper parts and wiring
-- **import** a KiCad netlist (`.net`)
+Lost? Press `Ctrl`+`K` (`Cmd`+`K` on a Mac) and type what you want.
 
-## 2. Look around
+## 1. Make the circuit
 
-The board is shown from the component side. **Solder side** flips it, mirrored the way you will see it when you turn the real board over. **Schematic** shows the same circuit as symbols.
+Click the box at the top right, type `555 blinker 2 Hz` and press **Make**.
 
-Click a part for its pinout and value. Drag it to move it. `R` rotates it, `Del` removes it, `Ctrl`/`Cmd` + `Z` undoes.
+**You should see** a board with a chip, a red LED, a few resistors and capacitors, already connected.
+
+![A 555 blinker, placed, routed and checked](images/screenshot.png)
+
+## 2. Look at it
+
+- **Click a part** to see its pins and value.
+- **Drag a part** to move it. `R` rotates it, `Del` removes it.
+- **`Ctrl`+`Z`** undoes anything.
+- **Solder side** (above the board) turns the board over, mirrored as your real board will look.
 
 ## 3. Check it
 
-**Checks** starts with a verdict. Anything it finds says which part it is about. Click it to see that part on the board. Some warnings can add the missing part for you.
+Open **Checks** on the right. It should say **Ready to solder**.
 
-## 4. Simulate it
+If it lists a problem, click it to see where it is on the board.
 
-Open **Simulate**. The LED blinks. Click a net to plot it. Buttons, switches and knobs on the board work too.
+## 4. Watch it run
+
+Click **Simulate** at the top.
+
+**You should see** the LED blink. Click any pin or wire to draw its voltage as a curve. Click it again to remove the curve.
+
+![The blinker running, with a curve of one net](images/simulate-mode.png)
 
 ## 5. Solder it
 
-Open **Build**. Each step highlights one part, bridge or wire. Mark it done and go to the next with `Enter`. Low parts come first, so the board lies flat.
+Click **Build** at the top. Each step shows one part or one joint on the board and says which holes to use.
 
-The last steps are measurements: what must not beep before you connect power, and what each net should read afterwards.
+Press `Enter` when a step is done. The last steps tell you what to measure before and after you connect power.
 
-## 6. If it does not work
+![A build step on the solder side](images/build-mode.png)
 
-Open **Tools > Fault finder** and type what your meter shows. Two or three readings are often enough for it to name the likely joint.
+No parts yet? **Tools > Parts drawer** lists what you still need.
 
-Next: the [user guide](user-guide.md).
+## If the real board does not work
+
+Open **Tools > Fault finder** and type what your meter shows. It names the joints or parts that would explain those readings.
+
+## Next
+
+- [Tutorials](tutorials.md): your own code, your own parts, breadboard
+- [User guide](user-guide.md): every feature

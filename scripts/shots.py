@@ -29,23 +29,31 @@ with sync_playwright() as p:
         pg.wait_for_selector("#stage svg")
         return pg
 
+    def mode(pg, name):
+        pg.click(f'#modes [data-mode="{name}"]')
+        pg.wait_for_timeout(200)
+
     def tab(pg, name):
-        pg.click(f'#tabs button[data-t="{name}"]')
+        if name in ("sim", "guide"):
+            mode(pg, "simulate" if name == "sim" else "build")
+        else:
+            mode(pg, "design")
+            pg.click(f'#tabs button[data-t="{name}"]')
 
     def demo(pg, name):
-        pg.click("#demos") if pg.locator("#gallery").is_hidden() else None
+        pg.evaluate("document.querySelector('#demos').click()") if pg.locator("#gallery").is_hidden() else None
         pg.click(f'#gallery [data-demo="{name}"]')
         pg.wait_for_timeout(300)
 
     def build(pg, what):
-        pg.click("#demos") if pg.locator("#gallery").is_visible() else None
+        pg.evaluate("document.querySelector('#demos').click()") if pg.locator("#gallery").is_visible() else None
         pg.fill("#gen", what)
         pg.click("#genbtn")
         pg.wait_for_timeout(400)
 
     def run_sketch(pg, what):
         build(pg, what)
-        tab(pg, "sim")
+        mode(pg, "code")
         if pg.locator('[data-code="edit"]').count():
             pg.click('[data-code="edit"]')
         pg.press("#csrc", "Control+Enter")
@@ -60,7 +68,7 @@ with sync_playwright() as p:
         frames.append(im)
         times.append(ms)
 
-    pg.click("#demos")
+    pg.evaluate("document.querySelector('#demos').click()")
     frame(900)
     for part in ("traffic", "traffic light"):
         pg.fill("#gen", part)
@@ -68,12 +76,20 @@ with sync_playwright() as p:
     pg.click("#genbtn")
     pg.wait_for_timeout(600)
     frame(1800)
-    tab(pg, "sim")
-    pg.wait_for_timeout(300)
+    pg.click("#dimsbtn")
+    pg.click("#boarddlg [data-fit]")
+    if pg.locator("#boarddlg").is_visible():
+        pg.keyboard.press("Escape")
+    pg.wait_for_timeout(500)
+    frame(1200)
+    mode(pg, "code")
     if pg.locator('[data-code="edit"]').count():
         pg.click('[data-code="edit"]')
-    frame(900)
+    frame(1200)
     pg.press("#csrc", "Control+Enter")
+    pg.wait_for_timeout(500)
+    frame(700)
+    mode(pg, "simulate")
     pg.wait_for_timeout(500)
     for _ in range(14):
         frame(350)
@@ -150,6 +166,7 @@ with sync_playwright() as p:
 
     pg = fresh()
     run_sketch(pg, "BME280 with Pico")
+    mode(pg, "simulate")
     pg.click('[data-signals="open"]')
     pg.wait_for_function(
         "document.querySelector('#talks')?.textContent.includes('I2C 0x76 (M2) writes')", timeout=30000
@@ -181,7 +198,7 @@ with sync_playwright() as p:
         pg.click("#verform button")
     save(pg, "versions")
     pg.keyboard.press("Escape")
-    pg.click("#lookbtn")
+    pg.evaluate("document.querySelector('#lookbtn').click()")
     pg.select_option("#pref-theme", "light")
     pg.keyboard.press("Escape")
     box = pg.locator("#stage svg").bounding_box()
@@ -196,7 +213,7 @@ with sync_playwright() as p:
 
     # for the user guide: what Auto adds to a dropped LED, and a part that is kept where it is
     pg = fresh()
-    pg.click("#demos") if pg.locator("#gallery").is_visible() else None
+    pg.evaluate("document.querySelector('#demos').click()") if pg.locator("#gallery").is_visible() else None
     pg.click("#auto")
     pg.fill("#q", "LED 5 mm")
     pg.click('#plist .part[data-id="led-5mm"]')
