@@ -896,6 +896,17 @@ with sync_playwright() as p:
     pg.click("#genbtn")
     check("a new board starts with that order", pg.evaluate(f"window.__pw.doc.pinouts['{oled}'].join()") == "2,1,3,4")
     pg.keyboard.press("Escape")
+    # the text box: suggestions, a circuit of its own, then parts that join it
+    check("the text box suggests what to type", pg.locator("#genlist option").count() > 100)
+    pg.fill("#gen", "LED chaser")
+    pg.click("#genbtn")
+    rows = pg.evaluate("window.__pw.doc.parts.filter(p => p.id === 'led-5mm').map(p => p.y)")
+    check("a chaser keeps its LEDs in a row", len(rows) == 10 and len(set(rows)) == 1, rows)
+    count = pg.evaluate("window.__pw.doc.parts.length")
+    pg.fill("#gen", "add a gas sensor and an RFID reader")
+    pg.click("#genbtn")
+    ids = pg.evaluate("window.__pw.doc.parts.map(p => p.id)")
+    check("named parts join the circuit", len(ids) > count and "mq-2" in ids and "rc522-module" in ids, ids)
     # what tolerances do
     more(pg, "#demos")
     pg.click('#gallery [data-demo="555 blinker 2 Hz"]')

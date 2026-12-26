@@ -18,11 +18,13 @@ function genText(t) {
   // Parts named on their own join the design that is open, and so do two or more on an empty board. A circuit asked for
   // by what it does still comes as a design of its own.
   const wanted = mentions(t),
-    circuit = /555|blink|traffic|regulat|supply|divid|pass|amplif|filter|night|mosfet|\bleds on\b/i.test(t);
+    circuit = circuitAsked(t);
   // one part "with" a board, named in full, is a design of its own, unless the sentence says to add it
   const own = !/^\s*(add|also|plus|and)\b/i.test(t) && wanted.parts.length < 2 && plainly(() => withBoard(t, cat));
   if (!circuit && !own && wanted.parts.length && (doc.parts.length || wanted.parts.length > 1)) return integrate(t);
   const g = plainly(() => withBoard(t, cat) || generate(t, cat));
+  // parts the board shortcut does not know by these words are placed like any others
+  if (!g.ok && wanted.parts.length) return integrate(t);
   if (!g.ok) {
     showResult('wand-sparkles', 'Text to circuit', note('error', esc(g.error)));
     return;
@@ -54,6 +56,10 @@ function genText(t) {
 new ResizeObserver(() => {
   $('gen').placeholder = $('gen').clientWidth < 225 ? 'Describe a circuit' : 'Describe it: "555 blinker 3 Hz"';
 }).observe($('gen'));
+// what can be typed, as suggestions under the box
+$('genlist').append(
+  ...[...RECIPES.map(r => r.say), ...PART_WORDS.map(([say]) => 'add ' + say)].map(value => new Option('', value)),
+);
 $('genbtn').onclick = () => genText($('gen').value);
 $('gen').onkeydown = e => {
   if (e.key === 'Enter') genText($('gen').value);

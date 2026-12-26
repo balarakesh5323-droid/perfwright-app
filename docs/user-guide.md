@@ -77,18 +77,20 @@ Each part takes the room of its body, not only of its pins. `src/catalog/sizes.j
 
 ## Describing a circuit
 
-The box at the top right understands:
+The box at the top right takes a whole circuit, or parts for the design that is open. Click into it or start typing to see suggestions.
 
-- `555 blinker 2 Hz`
-- `LED from 5 V 10 mA`, `6 white LEDs on 12 V`
-- `night light`: an LED that lights in the dark
-- `MOSFET switch for a 12 V motor`
-- `op amp gain 11`
-- `5 V regulator`, `3.3 V supply`, `LM317 7.5 V`
-- `divider 9 to 3.3`
-- `low pass 1 kHz`, `high pass 1 kHz`
-- `traffic light`
-- a part with a board: `HC-SR04 with Arduino`, `BME280 with Pico`, `BME280 with ESP32-S3`
+Circuits replace the design on the board (Undo brings it back):
+
+| To get | Type |
+| --- | --- |
+| Blinking and timing | `555 blinker 2 Hz`, `555 timer 5 s`, `two transistor flasher`, `LED chaser`, `555 tone 1 kHz` |
+| LEDs and light | `LED from 5 V 10 mA`, `6 white LEDs on 12 V`, `8 LEDs on a shift register`, `night light` |
+| Power | `5 V regulator`, `3.3 V supply`, `LM317 7.5 V`, `reverse polarity protection`, `5.1 V zener` |
+| Switching and motors | `MOSFET switch for a 12 V motor`, `relay driver`, `motor driver for two motors`, `ULN2003 stepper driver`, `debounced button` |
+| Signals and sound | `op amp gain 11`, `voltage comparator`, `LM386 audio amplifier`, `divider 9 to 3.3`, `low pass 1 kHz`, `high pass 1 kHz`, `3.3 V to 5 V level shifter` |
+| With a board | `traffic light`, `HC-SR04 with Arduino`, `BME280 with Pico`, `BME280 with ESP32-S3` |
+
+To add parts to the open design, name them: `add a gas sensor`, `add two buttons and a buzzer`, `add an RFID reader`. There are words for sensors, displays, motor and radio modules, power parts, connectors and the common passives.
 
 It is a set of recipes, not a language model. It says so when it does not understand.
 

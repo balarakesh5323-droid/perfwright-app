@@ -51,7 +51,7 @@ Displays draw, servos turn, stepper drivers count pulses and relays switch. **An
 
 ### A sentence becomes a wired board
 
-`555 blinker 2 Hz`, `divider 9 to 3.3`, `MOSFET switch for a 12 V motor`, `BME280 with ESP32-S3`. Parts are chosen, placed and routed. It uses fixed recipes, not a language model, and says so when it does not understand.
+`555 blinker 2 Hz`, `divider 9 to 3.3`, `MOSFET switch for a 12 V motor`, `BME280 with ESP32-S3`, or `add a gas sensor` to put parts into the design that is open. Parts are chosen, placed and routed, and suggestions appear as you type. It uses fixed recipes, not a language model, and says so when it does not understand.
 
 Turn **Auto** on and any part you drop arrives with what it needs: supply, ground, an LED's resistor, a chip's capacitor, I²C pull-ups.
 

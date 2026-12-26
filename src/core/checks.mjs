@@ -436,12 +436,15 @@ export function erc(doc, cat) {
     const gate = def.pins.find(p => p.name === 'G');
     const net = gate && nm.get(part.ref + '.' + gate.n);
     if (!net) continue;
-    const held = netPins
-      .get(net)
-      .some(
-        p =>
-          /^res-/.test(doc.parts.find(q => q.ref === p.ref).id) && isFixed(nm.get(p.ref + '.' + (p.pin === 1 ? 2 : 1))),
-      );
+    const held =
+      isFixed(net) ||
+      netPins
+        .get(net)
+        .some(
+          p =>
+            /^res-/.test(doc.parts.find(q => q.ref === p.ref).id) &&
+            isFixed(nm.get(p.ref + '.' + (p.pin === 1 ? 2 : 1))),
+        );
     if (!held)
       W('floating-gate', `${part.ref} gate has no pull resistor; add about 100k from the gate to its source`, [
         part.ref,

@@ -4,6 +4,16 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+### Added
+
+- Many more words in the box at the top: about 100 more parts to add to the open design, from sensors and displays to radio, motor and power modules.
+- 13 more circuits from a sentence: 555 timer and tone, two transistor flasher, LED chaser, LEDs on a shift register, relay, motor and stepper drivers, debounced button, reverse polarity protection, zener reference, LM386 amplifier, comparator and level shifter.
+- Suggestions under the box as you click into it or type.
+
+### Fixed
+
+- A MOSFET gate wired straight to a supply or ground is no longer reported as floating.
+
 ## [3.1.0] - 2026-12-26
 
 ### Added
