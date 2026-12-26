@@ -4,6 +4,18 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [3.0.24] - 2026-12-26
+
+### Fixed
+
+- The 3D view leads jumpers round parts and through their corners, the same as the flat board.
+
+## [3.0.23] - 2026-12-26
+
+### Fixed
+
+- On a 1440 pixel wide screen the describe box shows its whole example again.
+
 ## [3.0.22] - 2026-12-26
 
 ### Fixed
