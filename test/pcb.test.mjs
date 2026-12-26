@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { routePcb, kicadPcb, gerberFiles, PCB_RULES as R } from '../src/core/pcb.mjs';
 import { makeZip, readZip } from '../src/core/zip.mjs';
 import { setDim } from '../src/core/dims.mjs';
+import { addPart, hanging, newDoc, pinHoles } from '../src/core/doc.mjs';
 import { cat } from './helpers.mjs';
 
 const examples = readdirSync('examples')
@@ -70,4 +71,31 @@ test('the archive reads back as it was written', async () => {
   const files = { 'a.gtl': 'G04*\n', 'ü.drl': 'M30\n' },
     back = await readZip(makeZip(files), () => true);
   assert.deepEqual(Object.fromEntries(back), files);
+});
+
+test('pads keep 0.5 mm from the edge, as KiCad asks by default', () => {
+  for (const [name, doc] of examples) {
+    const pcb = routePcb(doc, cat);
+    for (const p of pcb.pads)
+      assert.ok(Math.min(p.x, p.y, pcb.width - p.x, pcb.height - p.y) - R.pad / 2 >= 0.5 - 1e-6, `${name} ${p.ref}`);
+  }
+});
+
+const hangingPico = () => {
+  const r = addPart(newDoc(), cat, 'rpi-pico', -3, -5);
+  return r.doc ?? r;
+};
+
+test('no pad lands outside the board when a part hangs past the edge', () => {
+  const doc = hangingPico(),
+    pcb = routePcb(doc, cat);
+  assert.ok(pcb.pads.length > 0 && pcb.pads.length < 40);
+  for (const p of pcb.pads) assert.ok(p.x > 0 && p.y > 0 && p.x < pcb.width && p.y < pcb.height, `pin ${p.pin}`);
+});
+
+test('a connected pin past the edge refuses the export and names it', () => {
+  const doc = hangingPico(),
+    pin = pinHoles(doc.parts[0], cat).find(h => hanging(doc.board, h));
+  doc.nets = [{ name: 'N1', pins: [pin.id] }];
+  assert.throws(() => routePcb(doc, cat), new RegExp(pin.id.replace('.', '\\.') + ' is past the board edge'));
 });

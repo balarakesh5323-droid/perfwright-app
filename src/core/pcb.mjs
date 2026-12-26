@@ -1,5 +1,5 @@
 // The board as a printed circuit: a fresh two-layer routing of the nets, written for KiCad or as Gerber files.
-import { bodyRect, netMap, pinHoles } from './doc.mjs';
+import { bodyRect, hanging, netMap, pinHoles } from './doc.mjs';
 import { dimsOf, boardSize } from './dims.mjs';
 import { letterColumn } from './font.mjs';
 import { MOUNT, mountsOf } from './mounts.mjs';
@@ -11,24 +11,37 @@ const PAD = 1.6,
   VIA = 0.6,
   VIA_DRILL = 0.3,
   MASK = 0.05,
-  HEAD = 3.0; // room for an M3 screw head
+  HEAD = 3.0, // room for an M3 screw head
+  EDGE = 0.5; // copper to board edge, KiCad's default rule
 export const PCB_RULES = { pad: PAD, drill: DRILL, track: TRACK, via: VIA, viaDrill: VIA_DRILL, clearance: 0.15 };
 const LAYERS = ['F', 'B'];
 const n3 = v => +v.toFixed(3);
 
+// from the edge to the outer holes, widened where the board's own edge would leave a pad too close
+const margin = board => Math.max(dimsOf(board).border, PAD / 2 + EDGE);
+
 function padsOf(doc, cat) {
   const nets = netMap(doc),
-    { pitch, border } = dimsOf(doc.board);
+    { pitch } = dimsOf(doc.board),
+    border = margin(doc.board);
+  // a pin past the edge has no hole: unwired it stays in the air, wired it cannot be made
+  const onBoard = h => {
+    if (!hanging(doc.board, h)) return true;
+    if (nets.get(h.id)) throw new Error(`${h.id} is past the board edge. Move the part inside to make a PCB.`);
+    return false;
+  };
   return doc.parts.flatMap(part =>
-    pinHoles(part, cat).map(h => ({
-      ref: part.ref,
-      pin: h.pin,
-      gx: h.x * 2,
-      gy: h.y * 2,
-      x: n3(border + h.x * pitch),
-      y: n3(border + h.y * pitch),
-      net: nets.get(h.id) || '',
-    })),
+    pinHoles(part, cat)
+      .filter(onBoard)
+      .map(h => ({
+        ref: part.ref,
+        pin: h.pin,
+        gx: h.x * 2,
+        gy: h.y * 2,
+        x: n3(border + h.x * pitch),
+        y: n3(border + h.y * pitch),
+        net: nets.get(h.id) || '',
+      })),
   );
 }
 
@@ -137,9 +150,10 @@ const dist = (a, b, w) => Math.abs((a % w) - (b % w)) + Math.abs(Math.floor(a / 
 
 // Routes every net. A net that finds no way goes first on the next try.
 export function routePcb(doc, cat) {
-  const { pitch, border } = dimsOf(doc.board);
+  const { pitch, border: own } = dimsOf(doc.board),
+    border = margin(doc.board);
   if (pitch < 2) throw new Error('A PCB needs holes at least 2 mm apart. Change the hole spacing in Board settings.');
-  if (border < PAD / 2 + 0.2)
+  if (own < PAD / 2 + 0.2)
     throw new Error(`A PCB needs at least ${PAD / 2 + 0.2} mm of edge beyond the outer holes. See Board settings.`);
   const pads = padsOf(doc, cat),
     byNet = new Map();
@@ -177,7 +191,7 @@ export function routePcb(doc, cat) {
       start = i;
     }
   }
-  const [width, height] = boardSize(doc.board);
+  const [width, height] = boardSize(doc.board).map(v => n3(v + 2 * (border - own)));
   return {
     width,
     height,
@@ -192,7 +206,8 @@ export function routePcb(doc, cat) {
 
 // the outline of each part, in mm, held inside the board
 function outlines(doc, cat, pcb) {
-  const { pitch, border } = dimsOf(doc.board),
+  const { pitch } = dimsOf(doc.board),
+    border = margin(doc.board),
     mm = (v, max) => n3(Math.max(0.1, Math.min(max - 0.1, border + v * pitch)));
   return doc.parts
     .filter(p => !p.onCase)

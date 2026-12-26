@@ -565,7 +565,7 @@ It also takes a project from [Wokwi](https://wokwi.com), as the downloaded `.zip
 
 ## Making a printed circuit board
 
-**Export > KiCad PCB** and **Export > Gerber files for a PCB** turn the circuit into a two-layer board. Parts, board size and mounting holes stay as you placed them. The copper is routed afresh, so your solder traces and jumpers are not copied. Parts on the case get pads where their leads land.
+**Export > KiCad PCB** and **Export > Gerber files for a PCB** turn the circuit into a two-layer board. Parts, board size and mounting holes stay as you placed them. The copper is routed afresh, so your solder traces and jumpers are not copied. Parts on the case get pads where their leads land. A pin that hangs past the edge gets no pad. If it is connected, the export stops and names it, so move the part inside first.
 
 Pads are 1.6 mm with a 1.0 mm drill, tracks 0.4 mm, vias 0.6 mm with a 0.3 mm drill, and copper of different nets stays at least 0.15 mm apart. The holes must be at least 2 mm apart. If a net finds no way, nothing is exported and the net is named.
 
