@@ -4,6 +4,36 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [3.0.32] - 2026-12-26
+
+### Added
+
+- Code can read the AS5600 angle sensor, the HMC5883L compass and the TCS34725 colour sensor, with sliders for what they measure.
+
+## [3.0.31] - 2026-12-26
+
+### Added
+
+- The simulator now has the ICL7660 voltage inverter, the LM3914 bar and dot driver and the CD4060 with its RC oscillator.
+
+## [3.0.30] - 2026-12-26
+
+### Added
+
+- The simulator now runs code on the Pro Mini boards, the XIAO RP2040, the NodeMCU and the Wemos D1 mini (without Wi-Fi).
+
+## [3.0.29] - 2026-12-26
+
+### Added
+
+- The simulator now has the MAX485 (and its module), the MAX232 and the MCP2551 CAN transceiver.
+
+## [3.0.28] - 2026-12-26
+
+### Added
+
+- The simulator now has the MAX7219 on its own (it scans a seven-segment display wired to it), the LM386 audio amplifier and the AD620 instrumentation amplifier.
+
 ## [3.0.27] - 2026-12-26
 
 ### Fixed
