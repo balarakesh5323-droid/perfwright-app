@@ -4,6 +4,18 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [3.0.22] - 2026-12-26
+
+### Fixed
+
+- A wire or a trace that was tapped can be dragged with a finger, on the board and in the schematic.
+
+## [3.0.21] - 2026-12-26
+
+### Fixed
+
+- Fitting the board to the layout makes room for jumper corners, and a corner off the board is reported
+
 ## [3.0.20] - 2026-12-26
 
 ### Fixed
