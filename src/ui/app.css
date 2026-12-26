@@ -252,7 +252,7 @@ header {
   border-radius: var(--r);
   padding: 0 3px 0 10px;
   color: var(--a);
-  min-width: 280px; /* the icon, the button and the whole example */
+  min-width: 200px;
 }
 .genbox:focus-within {
   border-color: var(--a);
@@ -1687,6 +1687,7 @@ button:disabled {
   position: absolute;
   inset: auto 0 0;
   height: var(--code);
+  max-height: 100%; /* a height kept from a bigger screen would push its own buttons off the top */
   display: flex;
   flex-direction: column;
   background: var(--s1);
@@ -1967,12 +1968,13 @@ button:disabled {
 }
 #cin {
   display: flex;
+  flex-wrap: wrap; /* in a narrow column the buttons go under the box, so it stays readable */
   gap: 6px;
   padding: 6px;
 }
 #cin input {
   flex: 1;
-  min-width: 0;
+  min-width: 140px;
 }
 #cmsg {
   max-height: 84px;
@@ -2782,6 +2784,7 @@ h4 .link {
   }
   .hrow,
   .hrow + .hrow {
+    flex: none; /* shrunk, the first row lay hidden under the second */
     overflow: visible;
     border: 0;
   }
@@ -3559,6 +3562,8 @@ h4 .link {
 }
 #sheetmini svg {
   display: block;
+  max-width: 110px;
+  max-height: 28dvh; /* on a short phone it reached down over the zoom buttons */
 }
 #sheetmini .here {
   fill: var(--a);
@@ -3733,7 +3738,7 @@ body[data-mode='simulate'] #tools {
     display: none;
   }
   .hrow:not(.tools) .projname input {
-    width: 130px;
+    width: 150px;
   }
 }
 /* a phone: the four modes are a bar at the bottom edge, under the thumb */
@@ -3788,5 +3793,97 @@ body[data-mode='simulate'] #tools {
   }
   body[data-mode='build'] .nowcard .row .primary {
     flex: 1;
+  }
+}
+
+.phoneonly {
+  display: none !important;
+}
+.projname input {
+  min-width: 150px;
+}
+/* a narrow computer window: the board size is behind the gear, so the tool row stays one line */
+@media (min-width: 801px) and (max-width: 1150px) and (min-height: 501px) and (orientation: landscape) {
+  .hrow.tools .size > :not(button) {
+    display: none;
+  }
+  .hrow.tools #auto .word {
+    display: none;
+  }
+}
+/* the search box becomes its icon before its words are cut to two letters */
+@media (max-width: 1300px) {
+  #cmdkbtn {
+    flex: none;
+    width: 34px;
+    min-width: 34px;
+    padding: 0;
+    justify-content: center;
+  }
+  #cmdkbtn span,
+  #cmdkbtn kbd {
+    display: none;
+  }
+}
+@media (max-width: 1100px) {
+  /* a hint that does not fit one line takes two */
+  #flow p {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .projname input {
+    min-width: 0;
+  }
+}
+@media (max-width: 800px), (max-height: 500px), (max-width: 1100px) and (orientation: portrait) {
+  #tools {
+    transform: none;
+  }
+}
+/* too narrow for the tools and the zoom side by side */
+@container stage (max-width: 380px) {
+  #zoom {
+    bottom: calc(58px + var(--code, 0px));
+  }
+}
+/* the schematic's tools stand in the middle, so they meet the zoom sooner */
+@container stage (max-width: 540px) {
+  #stagewrap:has(> #sheettools:not([hidden])) #zoom {
+    bottom: calc(58px + var(--code, 0px));
+  }
+}
+@media (max-width: 600px) {
+  .phoneonly {
+    display: flex !important;
+  }
+  /* the name of the project gets the room of two buttons */
+  #imp,
+  #clear {
+    display: none;
+  }
+  #exp {
+    width: 92px;
+  }
+  .hrow:not(.tools) .projname input {
+    width: 60px;
+    padding: 0 4px;
+  }
+  .hrow:not(.tools),
+  .hrow:not(.tools) .grp {
+    gap: 3px;
+  }
+}
+.size i {
+  font-style: normal;
+}
+/* the smallest phones: the editor's buttons take a second line instead of running into each other */
+@media (max-width: 380px) {
+  #code header {
+    flex-wrap: wrap;
+  }
+  #code header button {
+    flex: none;
   }
 }

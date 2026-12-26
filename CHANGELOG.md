@@ -4,6 +4,24 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [3.0.27] - 2026-12-26
+
+### Fixed
+
+- Narrow windows and tablets: the tool row stays on one line, no words are cut off, and the whole wiring toolbar is on screen.
+
+## [3.0.26] - 2026-12-26
+
+### Fixed
+
+- Phones: the top row shows in landscape, the project name is readable, Import and New project are in the More menu, and the zoom buttons no longer cover the tools.
+
+## [3.0.25] - 2026-12-26
+
+### Fixed
+
+- On a phone, code mode no longer pushes its own buttons off the top of the screen, and the serial box stays readable.
+
 ## [3.0.24] - 2026-12-26
 
 ### Fixed
