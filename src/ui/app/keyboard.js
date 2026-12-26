@@ -39,6 +39,8 @@ const KEYS = [
       ['@mount', 'Mounting hole'],
       ['@erase', 'Erase'],
       ['@note', 'Note: write on the board, move name tags'],
+      ['@flip', 'Turn the board over'],
+      ['@spin', 'Turn the view a quarter'],
       ['Esc', 'Stop what you are doing'],
     ],
   ],
@@ -97,6 +99,8 @@ function showKeys() {
   $('keys').showModal();
 }
 $('keysbtn').onclick = showKeys;
+// an entry of the More menu closes it
+$('more').addEventListener('click', () => $('more').hidePopover());
 
 document.addEventListener('keydown', e => {
   if (/INPUT|SELECT/.test(e.target.tagName) || document.querySelector('dialog[open]')) return;
@@ -135,6 +139,13 @@ document.addEventListener('keydown', e => {
     e.preventDefault();
     stepFinding(e.shiftKey ? -1 : 1);
   }
+  // a jumper on its way: Enter ends it at its last corner, Backspace takes that corner back
+  if (from && bends.length && (e.key === 'Enter' || e.key === 'Backspace')) {
+    e.preventDefault();
+    if (e.key === 'Enter') return endJumper(bends.at(-1));
+    bends.pop();
+    return rubber(S());
+  }
   const action = actionOf(e);
   if (TOOLBAR.some(t => t[0] === action)) setTool(action);
   if (action === 'rotate') {
@@ -147,9 +158,18 @@ document.addEventListener('keydown', e => {
       const p = d.parts.find(q => q.ref === selected);
       if (p.onCase) return toast('A part on the case has no direction on the board. Drag its pads instead.', true);
       p.rot = ((p.rot || 0) + turns) % 4;
+      if (!fits(d, cat, p)) {
+        // turned where it stands it would sit on something, so it goes to the nearest room, or stays as it was
+        const rest = { ...d, parts: d.parts.filter(q => q !== p) },
+          to = settle(rest, cat, p.id, p.x, p.y, p.rot, p.ref);
+        if (!to) return toast('There is no room to turn this part here.', true);
+        Object.assign(p, { x: to.x, y: to.y });
+      }
       commitMoved(d);
     }
   }
+  if (action === 'flip' && !modeOn()) $(view === 'bottom' ? 'vtop' : 'vbot').click();
+  if (action === 'spin' && view !== 'schematic') turnView();
   if (action === 'stand' && selected) {
     const d = clone(doc);
     const p = d.parts.find(q => q.ref === selected);
@@ -182,7 +202,10 @@ document.addEventListener('keydown', e => {
   if (step && onBoard && !armed && view !== 'schematic') {
     e.preventDefault();
     const by = e.shiftKey ? 5 : 1; // Shift for longer moves
-    nudge((view === 'bottom' ? -step[0] : step[0]) * by, step[1] * by);
+    // the arrows go the way they point on the screen, however the board is turned
+    let [dx, dy] = step;
+    for (let k = 0; k < spin; k++) [dx, dy] = [dy, -dx];
+    nudge((view === 'bottom' ? -dx : dx) * by, dy * by);
   }
   if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
     e.preventDefault();

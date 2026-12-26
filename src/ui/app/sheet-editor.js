@@ -2,6 +2,8 @@
 
 let sheetTool = 'select', // or 'label'
   sheetFrom = null, // the pin a wire is being drawn from
+  sheetBends = [], // the corners clicked on the way
+  sheetStub = [], // the way of a free wire that is being named
   sheetSel = null, // { wire: index }, { label: pin }, { pin } or { name: pin }, a pin that is being named
   selNet = null; // the net that stands out, in both views
 const onSheet = () => view === 'schematic' && !modeOn();
@@ -14,6 +16,8 @@ const netOfSel = () =>
 
 function sheetReset() {
   sheetFrom = null;
+  sheetBends = [];
+  sheetStub = [];
   sheetSel = null;
 }
 let sheetScale = 1;
@@ -89,6 +93,7 @@ function drawSheetTools() {
       false,
       !(selected || sheetSel?.label || sheetSel?.wire !== undefined),
     ) +
+    (sheetSel?.label ? button('data-sheet-do="dropnet"', 'trash-2', `Remove every ${netOfSel()} label`, false) : '') +
     button('data-sheet-do="tidy"', 'layout-grid', 'Arrange automatically', false, !doc.sheet?.symbols) +
     '</div>';
 }
@@ -98,8 +103,8 @@ const sheetHint = () =>
     : sheetTool === 'label'
       ? 'Click a pin, then type the name of its net.'
       : sheetFrom
-        ? `Wire from ${sheetFrom}: click another pin or a wire. Esc stops.`
-        : 'Click two pins to wire them. Drag symbols to move them.';
+        ? `Wire from ${sheetFrom}: click empty paper for a corner, a pin or wire to finish, Enter for a free wire to name.`
+        : 'Click two pins to wire them. Drag symbols and wires to move them.';
 
 function setSheetTool(tool) {
   sheetTool = tool;
@@ -125,12 +130,20 @@ function askName(pin) {
   input.select();
 }
 function finishWire(pin) {
-  const from = sheetFrom;
+  const from = sheetFrom,
+    via = sheetBends;
   sheetReset();
   if (from === pin) return render();
-  const next = drawWire(autoDrawn(doc), from, pin);
+  const next = drawWire(autoDrawn(doc), from, pin, via);
   selNet = netMap(next).get(pin);
   commit(next);
+}
+// the free wire that is waiting for its name
+function endFree() {
+  const pin = sheetFrom,
+    points = sheetBends;
+  askName(pin);
+  sheetStub = points;
 }
 function deleteOnSheet() {
   // a pin that shows no label has nothing to delete
@@ -192,6 +205,13 @@ function sheetClick(ev) {
     label = t.closest('[data-label]')?.dataset.label,
     wire = t.closest('[data-wire]')?.dataset.wire,
     ref = t.closest('[data-ref]')?.dataset.ref;
+  // on the way from a pin, a click on empty paper is a corner; the same spot again ends it as a free wire
+  if (sheetFrom && !pin && !label && wire === undefined && !ref && sheetTool === 'select') {
+    const at = sheetPoint(ev).map(v => Math.round(v / SHEET_GRID) * SHEET_GRID);
+    if (String(at) === String(sheetBends.at(-1))) return endFree();
+    sheetBends.push(at);
+    return drawFree(at);
+  }
   if (pin || label) {
     if (sheetTool === 'label') return askName(pin || label);
     if (sheetFrom) return finishWire(pin || label);
@@ -224,6 +244,18 @@ function sheetKey(e) {
   if (el?.dataset.ref && el.dataset.ref !== selected && /^(Arrow|Delete|Backspace|r$|R$)/.test(key)) {
     selected = el.dataset.ref;
     sheetReset();
+  }
+  // a wire on its way over empty paper: Enter ends it free, Backspace takes a corner back
+  if (sheetFrom && sheetBends.length && key === 'Enter') {
+    e.preventDefault();
+    endFree();
+    return true;
+  }
+  if (sheetFrom && sheetBends.length && key === 'Backspace') {
+    e.preventDefault();
+    sheetBends.pop();
+    drawFree(sheetBends.at(-1));
+    return true;
   }
   if (key === 'Enter' || key === ' ') {
     if (!el) return false;
@@ -274,6 +306,11 @@ $('sheettools').onclick = e => {
   if (tool) setSheetTool(tool);
   else if (what === 'turn') turnSelected();
   else if (what === 'tidy') commit(tidySheet(doc));
+  else if (what === 'dropnet')
+    removeNets(
+      doc.nets.filter(n => n.name === netOfSel()),
+      'nets',
+    );
   else if (what === 'delete') {
     if (sheetSel) deleteOnSheet();
     else partAction('Delete', selected);
@@ -282,7 +319,10 @@ $('sheettools').onclick = e => {
 $('sheettools').onsubmit = e => {
   e.preventDefault();
   const name = e.target.querySelector('input').value,
-    next = sheetSel.wire === undefined ? labelPin(autoDrawn(doc), sheetPin(), name) : renameNet(doc, netOfSel(), name),
+    next =
+      sheetSel.wire === undefined
+        ? stubLabel(autoDrawn(doc), sheetPin(), sheetStub, name)
+        : renameNet(doc, netOfSel(), name),
     pin = sheetPin() || shownDrawing(autoDrawn(doc)).wires[sheetSel.wire][0];
   sheetReset();
   selNet = netMap(next).get(pin) || null;
@@ -323,13 +363,18 @@ function symbolDrag(ref, start) {
   };
 }
 const symbolAt = target =>
-  onSheet() && !armed && sheetTool === 'select' && !target.closest('[data-pin-of], [data-label], [data-wire]')
+  onSheet() && sheetTool === 'select' && !target.closest('[data-pin-of], [data-label], [data-wire]')
     ? target.closest('[data-ref]')?.dataset.ref
     : null;
 $('stage').addEventListener('mousedown', e => {
   const ref = e.button === 0 && symbolAt(e.target);
   if (!ref) return;
   e.preventDefault();
+  // taking hold of a symbol means the part still waiting to be placed is not wanted
+  if (armed) {
+    armed = null;
+    renderList();
+  }
   const moving = symbolDrag(ref, e),
     move = m => moving.to(m),
     up = () => {
@@ -410,6 +455,45 @@ $('stage').addEventListener('mousedown', e => {
   addEventListener('mousemove', move);
   addEventListener('mouseup', up);
 });
+const freeWay = (pin, to) =>
+  elbows([[+pin.getAttribute('cx'), +pin.getAttribute('cy')], ...sheetBends, to])
+    .map(p => p.join(','))
+    .join(' ');
+// the corners so far, shown also when the pointer does not move (a tap)
+function drawFree(at) {
+  $('stage').dispatchEvent(new MouseEvent('mousemove'));
+  const svgEl = $('stage').querySelector('svg'),
+    pin = svgEl.querySelector(`[data-pin-of="${sheetFrom}"]`),
+    line = svgEl.querySelector('.ghost');
+  if (line && pin) line.setAttribute('points', freeWay(pin, at));
+}
+// a straight piece of a wire can be dragged sideways
+$('stage').addEventListener('mousedown', e => {
+  const g = e.target.closest('[data-wire]');
+  if (e.button || !onSheet() || armed || sheetTool !== 'select' || sheetFrom || !g) return;
+  e.preventDefault();
+  const index = +g.dataset.wire,
+    path = [...g.querySelector('polyline').points].map(p => [p.x, p.y]),
+    from = sheetPoint(e);
+  let next = null;
+  const move = m => {
+      const to = sheetPoint(m);
+      if (!next && Math.hypot(to[0] - from[0], to[1] - from[1]) < 5) return;
+      next = bendWire(autoDrawn(doc), index, slide(path, from, to).slice(1, -1));
+      drawSheet(next);
+    },
+    up = () => {
+      removeEventListener('mousemove', move);
+      removeEventListener('mouseup', up);
+      if (!next) return;
+      swallow = true;
+      setTimeout(() => (swallow = false), 50);
+      sheetReset();
+      commit(next);
+    };
+  addEventListener('mousemove', move);
+  addEventListener('mouseup', up);
+});
 // the wire that is being drawn follows the pointer, at right angles like the wire it will be
 $('stage').addEventListener('mousemove', e => {
   if (!onSheet() || !sheetFrom) return;
@@ -425,9 +509,7 @@ $('stage').addEventListener('mousemove', e => {
     line.setAttribute('stroke-width', '2');
     svgEl.appendChild(line);
   }
-  const [x, y] = sheetPoint(e);
-  const [px, py] = [pin.getAttribute('cx'), pin.getAttribute('cy')];
-  line.setAttribute('points', `${px},${py} ${x},${py} ${x},${y}`);
+  line.setAttribute('points', freeWay(pin, sheetPoint(e)));
 });
 
 // ---- the other view ----

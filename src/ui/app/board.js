@@ -7,15 +7,50 @@ let CELL = 20,
   zoomed = false;
 let drag = null,
   mouse = null;
+// quarter turns of the picture on the screen; the layout itself does not change
+let spin = 0;
 const holeAt = (svgEl, ev) => {
   const r = svgEl.getBoundingClientRect(),
-    hole = r.width / doc.board.cols; // square; the drawing may go on below the board
-  const x = (ev.clientX - r.left) / hole,
-    y = (ev.clientY - r.top) / hole;
+    [w, h] = spin % 2 ? [r.height, r.width] : [r.width, r.height],
+    // the pointer, turned back round the middle of the picture
+    dx = ev.clientX - r.left - r.width / 2,
+    dy = ev.clientY - r.top - r.height / 2,
+    [ux, uy] = [
+      [dx, dy],
+      [dy, -dx],
+      [-dx, -dy],
+      [-dy, dx],
+    ][spin],
+    hole = w / doc.board.cols; // square; the drawing may go on below the board
+  const x = (ux + w / 2) / hole,
+    y = (uy + h / 2) / hole;
   const hx = Math.floor(x),
     hy = Math.floor(y);
   return [view === 'bottom' ? doc.board.cols - 1 - hx : hx, hy];
 };
+// Room round the drawing for parts that hang past the edge, so they can be scrolled to and dragged. It follows the
+// design as last saved, so the board does not shift under the pointer during a drag.
+function hangRoom() {
+  const bodies = doc.parts.filter(p => !p.onCase && cat.get(p.id)).map(p => bodyRect(p, cat)),
+    { cols, rows } = doc.board,
+    most = far => Math.round(Math.max(0, ...bodies.map(far)) * CELL);
+  const left = most(r => -0.5 - r.x0),
+    right = most(r => r.x1 - cols + 0.5),
+    [a, b] = view === 'bottom' ? [right, left] : [left, right];
+  return `${most(r => -0.5 - r.y0)}px ${b}px ${most(r => r.y1 - rows + 0.5)}px ${a}px`;
+}
+// where the picture sits in the stage, and which way up
+function seat(s) {
+  const stage = $('stage');
+  s.style.margin = hangRoom();
+  if (!spin) return;
+  s.style.rotate = spin * 90 + 'deg';
+  if (!(spin % 2)) return;
+  // on its side the picture takes a box of the other shape, centred while there is room
+  const { width: w, height: h } = s.viewBox.baseVal,
+    room = (across, size) => Math.max(20, (across - size) / 2);
+  s.style.margin = `${room(stage.clientHeight, w) + (w - h) / 2}px ${(h - w) / 2}px ${(w - h) / 2}px ${room(stage.clientWidth, h) + (h - w) / 2}px`;
+}
 // the board as it is shown on the page, also while something is being dragged
 const boardPicture = (d, more) =>
   svg(d, cat, {
@@ -28,6 +63,7 @@ const boardPicture = (d, more) =>
     pick: tool === 'select',
     ...more,
   });
+let drawnSide = 'top';
 function drawBoard() {
   const stage = $('stage');
   const sc = stage.scrollLeft,
@@ -35,12 +71,17 @@ function drawBoard() {
   stage.classList.toggle('noting', tool === 'note');
   if (marking()) return drawMarks(stage);
   if (view === 'schematic') return drawSheet();
+  // the solder side is the mirror image: the same holes stay in sight when the board is turned over
+  const turned = view !== drawnSide;
+  drawnSide = view;
   const shown = simOn ? [...stage.querySelectorAll(':scope > svg > :is(#screens, #ov)')] : [];
   stage.innerHTML = boardPicture(doc, {
     view: tool !== 'select' && tool !== 'note' && view === 'top' ? 'both' : view,
     erase: tool === 'erase',
   });
   const s = stage.firstChild;
+  seat(s);
+  s.setAttribute('overflow', 'visible'); // for parts past the edge
   s.append(...shown);
   if (selected) {
     const h = s.querySelector(`[data-ref="${selected}"] .hit`);
@@ -63,7 +104,7 @@ function drawBoard() {
   }
   if (selNet) markNet(s, selNet);
   PANELS[tab].drawOnBoard?.(s);
-  stage.scrollLeft = sc;
+  stage.scrollLeft = turned ? stage.scrollWidth - stage.clientWidth - sc : sc;
   stage.scrollTop = st;
 }
 // On a phone a whole board is too small to read, so the view starts on the part of it that is used.
@@ -83,7 +124,7 @@ let framed = '';
 function showParts() {
   const el = $('stage'),
     now = `${doc.parts.length} ${doc.board.cols} ${doc.board.rows} ${el.clientWidth}`,
-    at = !zoomed && view === 'top' && now !== framed && partsFit(el);
+    at = !zoomed && !spin && view === 'top' && now !== framed && partsFit(el);
   // once for a new set of parts, so a board the reader has scrolled stays put
   if (!at) return;
   framed = now;
@@ -95,17 +136,16 @@ const fit = whole => {
     margin = el.clientWidth < 600 ? 36 : 40; // never less than the hole numbers need on both sides
   // with parts on the case the drawing goes on below the board
   const rows = doc.parts.some(p => p.onCase)
-    ? boardPicture(doc, { cell: 10 }).match(/viewBox="0 0 [\d.]+ ([\d.]+)/)[1] / 10
-    : doc.board.rows;
+      ? boardPicture(doc, { cell: 10 }).match(/viewBox="0 0 [\d.]+ ([\d.]+)/)[1] / 10
+      : doc.board.rows,
+    [across, down] = spin % 2 ? [rows, doc.board.cols] : [doc.board.cols, rows];
   // a wide edge around the outer holes takes room too
   const past = doc.board.bread ? 0 : Math.max(0, (2 * dimsOf(doc.board).border) / pitchNow() - 1);
   CELL = Math.max(
     CELL_MIN,
     Math.min(
       40,
-      Math.floor(
-        Math.min((el.clientWidth - margin) / (doc.board.cols + past), (el.clientHeight - margin) / (rows + past)),
-      ),
+      Math.floor(Math.min((el.clientWidth - margin) / (across + past), (el.clientHeight - margin) / (down + past))),
     ),
   );
   CELL = Math.max(CELL, (!whole && partsFit(el)?.cell) || 0);
@@ -153,9 +193,17 @@ $('stage').addEventListener(
     e.preventDefault();
     const next = Math.max(CELL_MIN, Math.min(CELL_MAX, CELL + (e.deltaY < 0 ? 2 : -2)));
     if (next === CELL) return;
+    // what is under the pointer stays under it
+    const box = () => $('stage').firstElementChild.getBoundingClientRect(),
+      was = box(),
+      fx = (e.clientX - was.left) / was.width,
+      fy = (e.clientY - was.top) / was.height;
     CELL = next;
     zoomed = true;
     render();
+    const is = box();
+    $('stage').scrollLeft += is.left + fx * is.width - e.clientX;
+    $('stage').scrollTop += is.top + fy * is.height - e.clientY;
   },
   { passive: false },
 );
@@ -178,6 +226,12 @@ $('stage').addEventListener('pointerdown', e => {
 });
 
 const S = () => $('stage').querySelector('svg');
+function turnView() {
+  spin = (spin + 1) % 4;
+  zoomed = false;
+  render();
+}
+$('vspin').onclick = turnView;
 $('stage').onmouseleave = () => showHole(null);
 $('stage').onmousemove = ev => {
   const s = S();
@@ -189,25 +243,54 @@ $('stage').onmousemove = ev => {
   // a hand is not still: a press that moves a few pixels is a click, not a drag
   if (drag && !drag.d && drag.at && Math.hypot(ev.clientX - drag.at[0], ev.clientY - drag.at[1]) < 5) return;
   if (drag) {
-    drag.d = clone(doc);
-    const p = drag.d.parts.find(q => q.ref === drag.ref);
-    p.x = mouse[0] - drag.ox;
-    p.y = mouse[1] - drag.oy;
+    if (drag.run) {
+      drag.to = mouse;
+      drag.d = pulled();
+    } else {
+      drag.d = clone(doc);
+      const p = drag.d.parts.find(q => q.ref === drag.ref);
+      p.x = mouse[0] - drag.ox;
+      p.y = mouse[1] - drag.oy;
+    }
     const sc = $('stage');
     const l = sc.scrollLeft,
       t = sc.scrollTop;
     sc.innerHTML = boardPicture(drag.d);
+    seat(sc.firstChild);
+    sc.firstChild.setAttribute('overflow', 'visible');
     sc.scrollLeft = l;
     sc.scrollTop = t;
   } else if (armed) ghost(s);
   else if (from) rubber(s);
 };
+function endJumper(h) {
+  const a = from,
+    via = bends.filter(v => String(v) !== String(h));
+  from = null;
+  bends = [];
+  commit(addConductor(doc, cat, 'wire', [a, h], via));
+}
+const pulled = () => {
+  const [kind, i] = drag.run.split(':');
+  return reroute(doc, cat, kind, +i, drag.from, drag.to);
+};
+function runUp() {
+  const next = drag.d;
+  drag = null;
+  if (!next || next === doc) return;
+  selRun = null;
+  swallow = true; // the click that ends a drag chooses nothing
+  setTimeout(() => (swallow = false), 50);
+  commit(next);
+}
 function rubber(s) {
   s.querySelector('.ghost')?.remove();
   if (!mouse) return;
   const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
   g.setAttribute('class', 'ghost');
-  const pts = (tool === 'wire' ? [from, mouse] : lPath(from, mouse)).map(c => cx(c[0]) + ',' + cy(c[1])).join(' ');
+  const pts = (tool === 'wire' ? [from, ...bends, mouse] : lPath(from, mouse))
+    .map(c => cx(c[0]) + ',' + cy(c[1]))
+    .join(' ');
   g.innerHTML = `<polyline points="${pts}" fill="none" stroke="${INK.a}" stroke-width="${CELL * 0.24}" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${cx(from[0])}" cy="${cy(from[1])}" r="${CELL * 0.4}" fill="none" stroke="${INK.a}" stroke-width="2"/>`;
   s.appendChild(g);
 }
@@ -244,9 +327,18 @@ $('stage').onclick = ev => {
     if (doc.board.bread && !holeExists(doc.board, ...h)) return toast('There is no hole there.', true);
     if (!from) {
       from = h;
+      bends = [];
       rubber(s);
       return;
     }
+    // an empty hole is a corner of the jumper; it ends on a pin or on copper, or where it is clicked twice
+    const last = bends.at(-1);
+    if (tool === 'wire' && String(h) !== String(from) && String(h) !== String(last) && !endsAt(doc, cat, h)) {
+      bends.push(h);
+      rubber(s);
+      return;
+    }
+    if (tool === 'wire') return endJumper(h);
     const a = from;
     from = tool === 'trace' && String(a) !== String(h) ? h : null;
     commit(addConductor(doc, cat, tool, [a, h]));
@@ -311,6 +403,9 @@ $('stage').onmousedown = ev => {
   const pad = ev.target.closest('[data-pad]');
   if (pad) return void (drag = { pad: pad.dataset.pad, d: null });
   if (ev.target.closest('[data-pin]')) return;
+  // the copper that was clicked first is pulled into another shape; so is any with no part under it
+  const run = ev.target.closest('[data-c^="wire:"], [data-c^="trace:"]')?.dataset.c;
+  if (run && (run === selRun || !partAt(ev))) return void (drag = { run, from: holeAt(s, ev), d: null });
   // a drag that starts on copper moves the part under it; a plain click there still picks the copper
   const g = partAt(ev);
   if (groupDown(ev, s, g?.dataset.ref) || !g) return;
@@ -323,6 +418,7 @@ $('stage').onmousedown = ev => {
 $('stage').onmouseup = () => {
   if (groupUp()) return;
   if (drag?.pad) return padUp();
+  if (drag?.run) return runUp();
   if (
     drag &&
     drag.d &&
@@ -331,7 +427,7 @@ $('stage').onmouseup = () => {
   ) {
     const d = drag.d;
     const m = d.parts.find(q => q.ref === drag.ref),
-      to = snap({ ...d, parts: d.parts.filter(q => q !== m) }, cat, m.id, m.x, m.y, m.rot || 0, m.ref);
+      to = settle({ ...d, parts: d.parts.filter(q => q !== m) }, cat, m.id, m.x, m.y, m.rot || 0, m.ref);
     if (to) Object.assign(m, { x: to.x, y: to.y });
     let n = d;
     for (const l of links(n, cat, m)) n = connect(n, l.a, l.b);
@@ -359,7 +455,7 @@ function ghost(s) {
   if (!mouse) return;
   const def = cat.get(armed);
   const turn = doc.board.bread ? breadRot(def, armedRot) : armedRot,
-    part = snap(doc, cat, armed, mouse[0], mouse[1], turn);
+    part = settle(doc, cat, armed, mouse[0], mouse[1], turn);
   if (!part) return;
   const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
   g.setAttribute('class', 'ghost');

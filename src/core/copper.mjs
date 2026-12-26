@@ -1,4 +1,5 @@
 // Copper on the board: which holes it joins, and laying or removing it by hand.
+import { wirePaths } from './wirepath.mjs';
 import { key, clone } from './util.mjs';
 import { netMap, allPins, unusedNet } from './doc.mjs';
 import { mountsOf } from './mounts.mjs';
@@ -83,13 +84,27 @@ export function lPath([x, y], [tx, ty]) {
   }
   return out;
 }
-export function addConductor(doc, cat, kind, [a, b]) {
+// Is there something at this hole for a wire to end on: a pin, other copper, or a strip that has one of them?
+export function endsAt(doc, cat, [x, y]) {
+  const find = copperGroups(doc.routes, boardStrips(doc)),
+    cells = [
+      ...allPins(doc, cat).map(p => [p.x, p.y]),
+      ...doc.routes.traces.flatMap(t => t.cells),
+      ...doc.routes.wires.flatMap(w => [w.a, w.b]),
+    ];
+  return cells.some(c => find(key(...c)) === find(key(x, y)));
+}
+// `via` are the holes a jumper is led round on its way; what it connects is still only its two ends
+export function addConductor(doc, cat, kind, [a, b], via = []) {
   const { cols, rows } = doc.board;
   const inside = ([x, y]) => x >= 0 && y >= 0 && x < cols && y < rows;
   if (!inside(a) || !inside(b) || key(...a) === key(...b)) return clone(doc);
   const d = clone(doc);
-  const c =
-    kind === 'wire' ? { net: '', a: [...a], b: [...b], manual: true } : { net: '', cells: lPath(a, b), manual: true };
+  const bends = via.filter(inside).map(v => [...v]),
+    c =
+      kind === 'wire'
+        ? { net: '', a: [...a], b: [...b], manual: true, ...(bends.length ? { via: bends } : {}) }
+        : { net: '', cells: lPath(a, b), manual: true };
   d.routes[kind === 'wire' ? 'wires' : 'traces'].push(c);
   // Wiring pins together by hand also declares them as one net, unless that would merge two existing nets.
   const find = copperGroups(d.routes, boardStrips(d)),
@@ -100,6 +115,50 @@ export function addConductor(doc, cat, kind, [a, b]) {
   const loose = pins.filter(p => !nm.get(p.id)).map(p => p.id);
   if (names.length === 1) d.nets.find(n => n.name === names[0]).pins.push(...loose);
   else if (!names.length && loose.length > 1) d.nets.push({ name: unusedNet(d.nets), pins: loose });
+  return relabel(d, cat);
+}
+// how far q lies from the straight piece a-b
+function away([x, y], [ax, ay], [bx, by]) {
+  const dx = bx - ax,
+    dy = by - ay,
+    t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(x - ax - t * dx, y - ay - t * dy);
+}
+const bendsOnly = path =>
+  path
+    .filter((p, i) => !i || String(p) !== String(path[i - 1]))
+    .filter((p, i, all) => {
+      const a = all[i - 1],
+        b = all[i + 1];
+      return !a || !b || (p[0] - a[0]) * (b[1] - p[1]) !== (p[1] - a[1]) * (b[0] - p[0]);
+    });
+// A jumper or trace taken hold of at the hole `at` and pulled to `to`. A corner there moves; anywhere else the
+// pull makes a new corner. The two ends stay where they are.
+export function reroute(doc, cat, kind, index, at, to) {
+  const { cols, rows } = doc.board,
+    old = kind === 'wire' ? wirePaths(doc, cat)[index] : bendsOnly(doc.routes.traces[index]?.cells || []);
+  if (!old?.length || String(at) === String(to) || to[0] < 0 || to[1] < 0 || to[0] >= cols || to[1] >= rows) return doc;
+  const path = old.map(p => [...p]),
+    corner = path.findIndex(p => String(p) === String(at));
+  if (corner === 0 || corner === path.length - 1) return doc;
+  if (corner > 0) path[corner] = [...to];
+  else {
+    let near = 1;
+    for (let i = 2; i < path.length; i++)
+      if (away(at, path[i - 1], path[i]) < away(at, path[near - 1], path[near])) near = i;
+    path.splice(near, 0, [...to]);
+  }
+  const d = clone(doc),
+    shape = bendsOnly(path);
+  if (kind === 'wire') {
+    const w = d.routes.wires[index];
+    Object.assign(w, { manual: true, via: shape.slice(1, -1) });
+    if (!w.via.length) delete w.via;
+  } else
+    Object.assign(d.routes.traces[index], {
+      manual: true,
+      cells: shape.slice(1).flatMap((p, i) => lPath(shape[i], p).slice(i ? 1 : 0)),
+    });
   return relabel(d, cat);
 }
 export function removeConductor(doc, cat, kind, index) {

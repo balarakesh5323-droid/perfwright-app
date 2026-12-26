@@ -28,7 +28,7 @@ export { datasheet, pageTexts, REPO, PAGE, LINK_BOX } from './datasheet.mjs';
 export { boardOf, brainOf, brainsOf, programOf, withProgram, speaks } from './boards.mjs';
 export { partList } from './bom.mjs';
 export { lvs, drc, erc } from './checks.mjs';
-export { relabel, lPath, addConductor, removeConductor, routeStats } from './copper.mjs';
+export { relabel, lPath, addConductor, endsAt, removeConductor, reroute, routeStats } from './copper.mjs';
 export {
   makeCatalog,
   newDoc,
@@ -106,13 +106,15 @@ export { SHARE_ADDRESS, isShare, packShare, readShare, shareAddress } from './sh
 export { powerBudget, mcuPinCheck, score } from './review.mjs';
 export { regulatorOf, regulatorState } from './regulators.mjs';
 export { route, compareRouters, minimizeJumpers } from './route.mjs';
-export { schematic, printSheet } from './schematic.mjs';
+export { schematic, printSheet, elbows } from './schematic.mjs';
 export {
   addFromSheet,
   drawWire,
+  bendWire,
+  stubLabel,
+  slide,
   eraseLabel,
   eraseWire,
-  labelPin,
   moveSymbol,
   pruneSheet,
   sheetLayout,
@@ -120,6 +122,7 @@ export {
   autoDrawn,
   tidySheet,
   turnSymbol,
+  SHEET_GRID,
 } from './sheet.mjs';
 export { Signals, bytesOf, nameTalk, sayTalk, spiWires } from './signals.mjs';
 export { isSimulated, simNetlist } from './sim.mjs';
@@ -130,6 +133,7 @@ export {
   fits,
   links,
   snap,
+  settle,
   FIXABLE,
   applyFix,
   removeWithHelpers,

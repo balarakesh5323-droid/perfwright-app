@@ -4,6 +4,66 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [3.0.15] - 2026-12-26
+
+### Changed
+
+- One next-step line replaces the six-step bar, the Parts step opens the part list instead of the examples, rarely used buttons are in a More menu, and the describe box button is now Make.
+
+## [3.0.14] - 2026-12-26
+
+### Added
+
+- Turn the view in quarter turns (button or O), and turn the board over with F.
+
+## [3.0.13] - 2026-12-26
+
+### Added
+
+- Schematic wires can be led by hand: click empty paper for each corner, drag a straight piece to move it, and press Enter to leave a free wire with a net name at its end.
+
+## [3.0.12] - 2026-12-26
+
+### Added
+
+- Reroute a jumper or trace by dragging it: click it, then pull it where it should go. Its ends stay.
+
+## [3.0.11] - 2026-12-26
+
+### Added
+
+- Route a jumper by hand: each click on an empty hole is a corner, and it ends on a pin or copper. Double-click or Enter ends it anywhere, Backspace takes a corner back.
+
+## [3.0.10] - 2026-12-26
+
+### Fixed
+
+- Pins joined on the board now show as wires on the schematic, not as N1 written beside each pin.
+
+## [3.0.9] - 2026-12-26
+
+### Added
+
+- Remove all wires, remove the unnamed nets (N1, N2) or remove all nets in one step, from the Nets panel, the command search, the board menu or a label on the schematic.
+
+## [3.0.8] - 2026-12-26
+
+### Fixed
+
+- A part dragged or placed exactly at the edge stays there, turning a part checks that there is room, and a symbol on the schematic drags on the first try while another part is waiting to be placed.
+
+## [3.0.7] - 2026-12-26
+
+### Added
+
+- A part can hang over the board edge, to use only part of a long board or to wire it from outside. A pin that hangs there and is connected gets a note to solder its wire straight to it.
+
+## [3.0.6] - 2026-12-26
+
+### Fixed
+
+- Turning the board to the solder side keeps the same holes in view, and zooming with the wheel stays on the spot under the pointer.
+
 ## [3.0.5] - 2026-12-26
 
 ### Fixed
