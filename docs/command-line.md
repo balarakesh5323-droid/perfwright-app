@@ -21,7 +21,7 @@ A file that is already there is not replaced unless you add `--force`. The exit 
 
 ## MCP server
 
-`node bin/perfwright.mjs mcp` speaks the [Model Context Protocol](https://modelcontextprotocol.io) over standard input and output. It gives an agent four tools: `search_parts`, `check_project`, `route_project` and `export_project`. Point your agent at it with the full path:
+`node bin/perfwright.mjs mcp` speaks the [Model Context Protocol](https://modelcontextprotocol.io) over standard input and output, so an agent can make projects that open in the web app. Point your agent at it with the full path:
 
 ```json
 {
@@ -31,4 +31,21 @@ A file that is already there is not replaced unless you add `--force`. The exit 
 }
 ```
 
-The server reads and writes the files the agent names, with your permissions. It does not replace a file unless the agent asks to.
+| Tool | What it does |
+|---|---|
+| `guide` | How to use the other tools |
+| `search_parts`, `describe_part`, `list_library` | Parts, pins, demos, circuits and case boxes |
+| `create_project` | A new project from a sentence, a demo, or parts and nets, placed and routed |
+| `edit_project` | Parts, wiring, board, routes, code, case, schematic and more, as a list of operations |
+| `import_project` | KiCad netlist or schematic, Wokwi diagram, share link |
+| `inspect_project`, `check_project`, `route_project` | Read, check and route |
+| `simulate_project`, `diagnose_board` | Run the circuit, its programs or a `.hex`, record a `.vcd` timeline; find faults from measured voltages |
+| `export_project`, `share_link` | Write files; make a link that opens the project |
+
+`simulate_project` and `diagnose_board` need the simulator built once with `npm run build`, which needs Rust. The live bench over USB, PNG and PDF export, the photo check, version history, breakpoints and view settings are only in the app.
+
+The server reads and writes the files the agent names, with your permissions. It does not replace a file unless the agent asks to, except that `edit_project` without `out` saves back to the project it changed.
+
+## Agent skill
+
+[skills/perfwright/SKILL.md](../skills/perfwright/SKILL.md) tells an agent how to work with the server. For Claude Code, copy the folder into `.claude/skills/`. Other agents can read the file as instructions; the server also serves it as `perfwright://guide`.

@@ -25,6 +25,8 @@ test('every format makes a file from a routed board', () => {
   for (const format of Object.keys(FORMATS)) {
     // the recipe is an Arduino board, so it has no Python program
     if (format === 'python') continue;
+    // a drill sheet needs a case
+    if (format === 'drill') continue;
     const { data, ending } = exportProject(file, format);
     assert.ok(data.length > 40, format);
     assert.ok(ending, format);
@@ -44,7 +46,10 @@ test('a written file is not replaced unless asked', () => {
   assert.throws(() => writeNew(file, 'b'), /already there/);
   writeNew(file, 'b', true);
   assert.equal(fs.readFileSync(file, 'utf8'), 'b');
-  assert.throws(() => writeNew(path.join(dir, 'no', 'such'), 'a'), /ENOENT/);
+  writeNew(path.join(dir, 'new', 'folder'), 'a');
+  assert.ok(fs.existsSync(path.join(dir, 'new', 'folder')));
+  // a folder that cannot be made is not reported as a file already there
+  assert.throws(() => writeNew(path.join(file, 'below'), 'a'), /EEXIST|ENOTDIR/);
 });
 
 test('search needs every word and stops at the limit', () => {

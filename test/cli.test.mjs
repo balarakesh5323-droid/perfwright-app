@@ -48,9 +48,26 @@ test('the STEP model has a solid for the board, each body and each joint', () =>
   assert.equal(routeProject(blinker).failed.length, 0);
 });
 
+const TOOL_NAMES = [
+  'guide',
+  'search_parts',
+  'describe_part',
+  'list_library',
+  'create_project',
+  'edit_project',
+  'import_project',
+  'inspect_project',
+  'check_project',
+  'route_project',
+  'simulate_project',
+  'diagnose_board',
+  'export_project',
+  'share_link',
+];
+
 test('an agent can call the same things over MCP', () => {
   const names = answer({ jsonrpc: '2.0', id: 1, method: 'tools/list' }).result.tools.map(t => t.name);
-  assert.deepEqual(names, ['search_parts', 'check_project', 'route_project', 'export_project']);
+  assert.deepEqual(names, TOOL_NAMES);
   assert.equal(answer({ jsonrpc: '2.0', method: 'notifications/initialized' }), null);
   assert.ok(JSON.parse(call('check_project', { project: blinker }).content[0].text).ok);
   const out = path.join(dir, 'mcp.step');

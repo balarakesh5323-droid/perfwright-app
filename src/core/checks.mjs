@@ -86,7 +86,7 @@ export function drc(doc, cat) {
     if (refs.has(p.ref)) E('duplicate-ref', `${p.ref} is used twice`, [p.ref]);
     refs.add(p.ref);
     const holes = pinHoles(p, cat);
-    if (holes.every(h => hanging(doc.board, h)))
+    if (holes.length && holes.every(h => hanging(doc.board, h)))
       E('pin-off-board', `${p.ref} is not on the ${cols}x${rows} board at all`, [p.ref]);
     for (const h of holes) {
       // a part may hang past the edge; only a pin that has a connection then needs attention

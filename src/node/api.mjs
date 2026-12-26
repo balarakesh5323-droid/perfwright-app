@@ -1,13 +1,15 @@
 // What the command line and the MCP server can do with a project file: search parts, check, route and export.
 // Reading and writing files happens only here; the core stays the same as in the page.
 import fs from 'node:fs';
-import { makeCatalog, withRoutes } from '../core/doc.mjs';
-import { parseWithOwn } from '../core/parts.mjs';
-import { useParts } from '../core/measured.mjs';
+import { readStock } from '../core/stock.mjs';
+import { withRoutes } from '../core/doc.mjs';
+import { catalog, loadProject, projectText, writeNew } from './project.mjs';
 import { drc, erc, lvs } from '../core/checks.mjs';
 import { notIgnored } from '../core/ignore.mjs';
 import { route } from '../core/route.mjs';
-import { exportBom, exportNetlist, exportReport, exportSpice, exportWires } from '../core/exports.mjs';
+import { exportBom, exportNetlist, exportReport, exportShopping, exportSpice, exportWires } from '../core/exports.mjs';
+import { datasheet } from '../core/datasheet.mjs';
+import { drillSheet } from '../core/enclosure.mjs';
 import { exportSketch } from '../core/sketch.mjs';
 import { exportPython } from '../core/pystarter.mjs';
 import { guide } from '../core/guide.mjs';
@@ -21,26 +23,7 @@ import { stepFile } from '../core/step.mjs';
 import { buildScene } from '../core/scene.mjs';
 import { glb } from '../core/gltf.mjs';
 
-const catalog = () => makeCatalog(JSON.parse(fs.readFileSync(new URL('../catalog/catalog.json', import.meta.url))));
-
-export function loadProject(file) {
-  const text = fs.readFileSync(file, 'utf8'),
-    cat = catalog(),
-    { doc } = parseWithOwn(text, cat),
-    name = JSON.parse(text).name;
-  useParts(cat, doc);
-  return { cat, doc, name: typeof name === 'string' && name.trim() ? name.trim() : 'board' };
-}
-
-// Refuses to replace a file unless it is asked to.
-export function writeNew(file, data, force) {
-  try {
-    fs.writeFileSync(file, data, { flag: force ? 'w' : 'wx' });
-  } catch (e) {
-    if (e.code === 'EEXIST') throw new Error(`${file} is already there. Pick another name, or ask to overwrite it.`);
-    throw e;
-  }
-}
+export { loadProject, writeNew };
 
 export function searchParts(query = '', limit = 20) {
   const words = String(query).toLowerCase().split(/\s+/).filter(Boolean);
@@ -96,8 +79,19 @@ const complete = result => {
   return result;
 };
 
+const drill = d => {
+  if (!d.doc.enclosure) throw new Error('The project has no case yet.');
+  return drillSheet(d.doc, d.cat, d.name);
+};
+const datasheetPages = d => {
+  const pages = datasheet(d.doc, d.cat, { name: d.name, ...d.doc.info });
+  return makeZip(pages.map((text, i) => ({ name: `datasheet-${i + 1}.svg`, text })));
+};
+
 export const FORMATS = {
+  json: ['json', d => projectText(d)],
   bom: ['csv', d => exportBom(d.doc, d.cat)],
+  shopping: ['csv', d => exportShopping(d.doc, d.cat, d.stock || [])],
   wires: ['csv', d => exportWires(d.doc, d.cat)],
   netlist: ['txt', d => exportNetlist(d.doc, d.cat)],
   spice: ['cir', d => exportSpice(d.doc, d.cat)],
@@ -108,6 +102,8 @@ export const FORMATS = {
   schematic: ['svg', d => schematic(d.doc, d.cat)],
   print: ['svg', d => printSheet(d.doc, d.cat)],
   cuts: ['svg', d => cutSheet(d.doc, d.name, d.cat)],
+  drill: ['svg', d => drill(d)],
+  datasheet: ['zip', d => datasheetPages(d)],
   guide: ['html', d => guidebook(d.doc, d.cat, guide(d.doc, d.cat).steps, d.name)],
   kicad: ['kicad_pcb', d => complete(kicadPcb(d.doc, d.cat)).text],
   gerber: ['zip', d => makeZip(complete(gerberFiles(d.doc, d.cat, 'board')).files)],
@@ -115,11 +111,14 @@ export const FORMATS = {
   python: ['py', d => must(exportPython(d.doc, d.cat, d.name)).text],
 };
 
-export function exportProject(file, format) {
+export function exportProject(file, format, stock) {
   if (!Object.hasOwn(FORMATS, format))
     throw new Error(`Unknown format "${format}". Choose one of: ${Object.keys(FORMATS).join(', ')}.`);
   const project = loadProject(file),
     [ending, make] = FORMATS[format];
   if (!project.doc.parts.length) throw new Error('The project has no parts yet.');
-  return { ending, data: make(project) };
+  return {
+    ending,
+    data: make({ ...project, ...(stock ? { stock: readStock(JSON.stringify(stock), project.cat) } : {}) }),
+  };
 }

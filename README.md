@@ -51,7 +51,7 @@ Displays draw, servos turn, stepper drivers count pulses and relays switch. **An
 
 ### A sentence becomes a wired board
 
-`555 blinker 2 Hz`, `divider 9 to 3.3`, `MOSFET switch for a 12 V motor`, `BME280 with ESP32-S3`, or `add a gas sensor` to put parts into the design that is open. Parts are chosen, placed and routed, and suggestions appear as you type. It uses fixed recipes, not a language model, and says so when it does not understand.
+`555 blinker 2 Hz`, `divider 9 to 3.3`, `LED chaser`, `relay driver with arduino`, `LM386 amplifier`, `BME280 with ESP32-S3`, or `add a gas sensor` to put parts into the design that is open. It knows amplifiers, motor and relay drivers, level shifters, protection and many sensors, displays, radios and power modules by their everyday names. Parts are chosen, placed and routed, and suggestions appear as you type. It uses fixed recipes, not a language model, and says so when it does not understand.
 
 Turn **Auto** on and any part you drop arrives with what it needs: supply, ground, an LED's resistor, a chip's capacitor, I²C pull-ups.
 
@@ -158,7 +158,17 @@ Copper takes the colour of its voltage. A four-channel scope measures frequency 
 
 ### For scripts and AI agents
 
-The router, checks and exports also run from a terminal, and as an [MCP server](docs/command-line.md):
+An agent can do the whole job for you: the [MCP server](docs/command-line.md) creates a project from a sentence or a parts list, edits it, imports KiCad and Wokwi designs, simulates the code, finds faults from your meter readings and exports files. You then open the result in the app, from the project file or a share link. The [agent skill](skills/perfwright/SKILL.md) teaches Claude and other agents how.
+
+```json
+{
+  "mcpServers": {
+    "perfwright": { "command": "node", "args": ["/path/to/perfwright-app/bin/perfwright.mjs", "mcp"] }
+  }
+}
+```
+
+It runs from a clone of this repository (Node 22+; simulation also needs `npm ci && npm run build`, with Rust). The router, checks and exports run from a terminal too:
 
 ```console
 $ node bin/perfwright.mjs check examples/555-blinker.json
