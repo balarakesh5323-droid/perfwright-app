@@ -224,7 +224,7 @@ The installers are not signed with a paid certificate, so Windows and macOS warn
 
 ## Before you solder
 
-Most part data is **not taken from datasheets**. Each part shows how well it was checked, and pin order on cheap modules differs between sellers, so compare with the part in your hand. 119 body sizes are unverified; measure those before you build around them. The simulator uses generic models, so treat its numbers as a sanity check. Perfwright is for low-voltage projects, not mains wiring.
+Most part data is **not taken from datasheets**. Each part shows how well it was checked, and pin order on cheap modules differs between sellers, so compare with the part in your hand. 104 body sizes are unverified; measure those before you build around them. The simulator uses generic models, so treat its numbers as a sanity check. Perfwright is for low-voltage projects, not mains wiring.
 
 ## Contribute
 

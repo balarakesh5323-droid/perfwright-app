@@ -1398,6 +1398,17 @@ with sync_playwright() as p:
     check("the desktop self-check passes", bool(said) and said[0].startswith("ok"), said)
     desk.context.close()
 
+    small = b.new_context(viewport={"width": 360, "height": 640}, has_touch=True, is_mobile=True).new_page()
+    small.on("pageerror", lambda e: logs.append("SMALL " + str(e)))
+    small.goto((root / "dist" / "index.html").as_uri())
+    small.tap('#gallery [data-demo="555 blinker 2 Hz"]')
+    small.tap('#tabs [data-t="checks"]')
+    small.tap('#zoom [data-z="0"]')
+    room = small.evaluate(
+        "['#stage', '#stage svg'].map(s => document.querySelector(s).getBoundingClientRect().height)"
+    )
+    check("on a short phone Fit shows the whole board above an open panel", room[1] <= room[0] + 1, room)
+
     # a phone: one panel at a time, and fingers
     phone = b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True).new_page()
     phone.on("pageerror", lambda e: logs.append("PHONE " + str(e)))

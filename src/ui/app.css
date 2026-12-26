@@ -3855,6 +3855,21 @@ body[data-mode='simulate'] #tools {
     transform: none;
   }
 }
+/* a short phone: with a panel open the board needs the room the step hint takes */
+@media (max-width: 800px) and (max-height: 700px) {
+  body[data-sheet='parts'] #flow,
+  body[data-sheet='panel'] #flow {
+    display: none;
+  }
+  body[data-sheet='parts'] #stage,
+  body[data-sheet='panel'] #stage {
+    top: 0;
+  }
+  #left,
+  #panel {
+    height: 40dvh;
+  }
+}
 /* too narrow for the tools and the zoom side by side */
 @container stage (max-width: 380px) {
   #zoom {
