@@ -4,6 +4,18 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [3.0.18] - 2026-12-26
+
+### Fixed
+
+- The board size boxes accept typing and Tab; before, only their arrows worked. The toolbar lost three buttons: a size applies as you leave the box, fitting the board is in the board settings and Ctrl+K, clearing routes is in the More menu; the view names show again on wide screens
+
+## [3.0.17] - 2026-12-26
+
+### Changed
+
+- The router avoids putting two jumpers into one hole, and jumper corners stay out of holes used by another net's solder.
+
 ## [3.0.16] - 2026-12-26
 
 ### Fixed
