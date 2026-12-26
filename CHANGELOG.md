@@ -4,6 +4,30 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [3.0.5] - 2026-12-26
+
+### Fixed
+
+- A passive buzzer on a PWM pin keeps its pitch while a display is being updated.
+
+## [3.0.4] - 2026-12-26
+
+### Fixed
+
+- A simulated display no longer blinks back to the bare part each time its picture changes.
+
+## [3.0.3] - 2026-12-26
+
+### Fixed
+
+- A servo no longer jumps while a screen is being updated, and you can type its pulse range on the part (such as 600-2212) so the angle shown matches your program.
+
+## [3.0.2] - 2026-12-26
+
+### Fixed
+
+- A Python variable, attribute or dictionary entry holding None is read back as None, so a program such as one with a long-press switch no longer stops with an error about 'type'.
+
 ## [3.0.1] - 2026-12-25
 
 ### Fixed

@@ -896,3 +896,56 @@ test('MicroPython: the DS1302 starter reads the clock', () => {
   b.vm.run(0.5);
   assert.match(b.out(), /\[20\d\d, \d+, \d+, \d+, \d+, \d+, \d+\]/);
 });
+
+test('None stays None wherever it is kept', () => {
+  const { out, error } = alone(`
+g = None
+class C:
+    a = None
+    def __init__(self):
+        self.b = None
+def read():
+    global g
+    return g
+def closure():
+    x = None
+    def inner():
+        return x
+    return inner()
+d = {'k': None}
+print(g, read(), closure(), C.a, C().b, d.get('k', 5), d.pop('k', 5), [None][0], (lambda x=None: x)())
+d.setdefault('z', None)
+print(d.setdefault('z', 5), d)
+`);
+  assert.equal(error, null);
+  assert.equal(out.replaceAll('\r', ''), "None None None None None None None None None\nNone {'z': None}\n");
+});
+
+test('a servo turns by the pulse range typed on the part', () => {
+  const angle = value => {
+    const doc = made('servo with Pico'),
+      servo = doc.parts.find(p => p.id === 'servo-sg90');
+    if (value) servo.value = value;
+    const b = boot(
+      doc,
+      `from machine import Pin, PWM\nPWM(Pin(${wired(doc)[`${servo.ref}.SIG`]}), freq=50, duty_ns=1406000)`,
+    );
+    b.vm.run(0.3);
+    b.vm.sense();
+    return Math.round(b.vm.servos[0].angle);
+  };
+  assert.equal(angle(), 84);
+  assert.equal(angle('600-2212'), 90);
+});
+
+test('a buzzer on a PWM pin keeps its pitch while the program is busy', () => {
+  const doc = made('passive buzzer with Pico'),
+    buzzer = doc.parts.find(p => p.id === 'buzzer-passive'),
+    pins = wired(doc),
+    pin = Object.entries(pins).find(([end]) => end.startsWith(`${buzzer.ref}.`))[1];
+  const b = boot(doc, `from machine import Pin, PWM\nPWM(Pin(${pin}), freq=440, duty_u16=32768)`);
+  b.vm.run(0.3);
+  b.vm.cycles += 16e5; // a tenth of a second in one step, as a screen being written takes
+  b.vm.sense();
+  assert.equal(Math.round(b.vm.pitch(b.vm.tones[0])), 440);
+});
