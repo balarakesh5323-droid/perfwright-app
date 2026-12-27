@@ -9,6 +9,7 @@ const KEYS = [
       ['Ctrl ,', 'Settings'],
       ['Ctrl O', 'Projects'],
       ['Ctrl S', 'Save the project to a file'],
+      ['Ctrl Shift S', 'Save to a new file'],
       ['Ctrl P', 'Print the board at true size'],
       ['Ctrl Z', 'Undo'],
       ['Ctrl Y', 'Redo'],
@@ -244,7 +245,7 @@ document.addEventListener('keydown', e => {
   }
   if (mod && k === 's') {
     e.preventDefault();
-    exportAs('json');
+    saveProject(e.shiftKey);
   }
   if (e.key === '?' && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) showKeys();
 });

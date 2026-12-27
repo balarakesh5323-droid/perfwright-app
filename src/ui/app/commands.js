@@ -154,8 +154,35 @@ function commands(q) {
       group: 'Project',
       title: 'Import a project, KiCad schematic or netlist, or Wokwi project',
       icon: 'upload',
-      run: () => $('file').click(),
+      run: openDialog,
     },
+    {
+      group: 'Project',
+      title: 'Save to a file',
+      words: 'write disk',
+      icon: 'download',
+      keys: 'Ctrl S',
+      run: () => saveProject(),
+    },
+    {
+      group: 'Project',
+      title: 'Save to a new file',
+      words: 'save as',
+      icon: 'download',
+      keys: 'Ctrl Shift S',
+      run: () => saveProject(true),
+    },
+    ...(window.__TAURI__
+      ? [
+          {
+            group: 'Project',
+            title: 'Check for updates',
+            words: 'version release changelog',
+            icon: 'refresh-cw',
+            run: () => checkForUpdate(true),
+          },
+        ]
+      : []),
     {
       group: 'Project',
       title: 'Demo circuits',

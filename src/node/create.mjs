@@ -131,7 +131,7 @@ export async function importFrom({ from, sketch, update, name }) {
     const main =
       names.length === 1
         ? names[0]
-        : names.find(n => /diagram\.json$/i.test(n)) || names.find(n => /\.(json|net)$/i.test(n));
+        : names.find(n => /diagram\.json$/i.test(n)) || names.find(n => /\.(perfwright|json|net)$/i.test(n));
     source = texts.get(main);
     if (source === undefined) throw new Error('There is no project in this file.');
     code = texts.get(names.find(n => /\.ino$|(^|\/)main\.py$/i.test(n)));

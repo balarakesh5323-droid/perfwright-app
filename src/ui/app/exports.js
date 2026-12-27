@@ -173,9 +173,13 @@ $('exp').onchange = () => {
 };
 // Desktop app only: the native menu calls these.
 if (window.__TAURI__) {
-  window.perfOpen = (text, name) => openText(text, name);
+  window.perfPending = () => openPending();
   window.perfMenu = id => {
-    if (id.startsWith('export-')) exportAs(id.slice(7));
+    if (id === 'open') openDialog();
+    else if (id === 'save') saveProject();
+    else if (id === 'save-as') saveProject(true);
+    else if (id === 'update') checkForUpdate(true);
+    else if (id.startsWith('export-')) exportAs(id.slice(7));
     else if (id.startsWith('tab-')) {
       if (codeOpen) closeCode();
       setTab(id.slice(4));

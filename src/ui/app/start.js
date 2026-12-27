@@ -45,3 +45,7 @@ render();
 document.fonts?.ready.then(render);
 if (!doc.parts.length) showGallery();
 openShared(); // a link to a board
+if (window.__TAURI__) {
+  openPending(); // a double-clicked file
+  checkForUpdate();
+}

@@ -6,7 +6,7 @@
 
 **Is it free? Do I need an account?** It is free and open source (Apache-2.0), with no account.
 
-**Does it work without internet?** Yes. The web app keeps working after the first visit, and the single HTML file and desktop apps need no network.
+**Does it work without internet?** Yes. The web app keeps working after the first visit, and the single HTML file and desktop apps need no network. The desktop app asks GitHub at start whether there is a newer release; without a network it just carries on, and "Stop checking" on the notice turns it off.
 
 **Does it work on a phone?** Yes. A common way is to design on a computer and follow the build steps on the phone at the bench. See [On a phone or tablet](user-guide.md#on-a-phone-or-tablet).
 

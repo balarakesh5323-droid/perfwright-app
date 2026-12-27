@@ -113,10 +113,28 @@ function restoreBackup(text) {
     ) + (a.skipped ? note('warning', `Damaged entries left out: ${a.skipped}.`) : ''),
   );
 }
-function openOwnFormat(text, fallbackName) {
+// the project that already holds exactly this board under this name, so opening a file twice makes no copy
+function projectLike(board, name) {
+  const key = d => plainly(() => JSON.stringify({ ...parseProject(d, cat), name: undefined }));
+  const wanted = key(relabel(board, cat));
+  // the project may carry a number after the name, from an earlier time this file differed
+  return projectList(store).find(
+    p => p.name.replace(/ \d+$/, '') === name.replace(/ \d+$/, '') && key(p.doc) === wanted,
+  )?.id;
+}
+// link: the file this came from, which Ctrl S then writes back to
+function openOwnFormat(text, fallbackName, link) {
   const { doc: made, added } = parseWithOwn(text, cat),
-    { name, ...board } = made;
-  startDoc(board, name || fallbackName);
+    { name, ...board } = made,
+    same = projectLike(board, cleanText(name || fallbackName) || UNTITLED);
+  if (same) openProject(same);
+  else startDoc(board, name || fallbackName);
+  if (link) {
+    fileLinks.set(store.current, { ...link, title: cleanText(name) || projectName(), as: projectName() });
+    fileLinks.get(store.current).written = projectText();
+    if (project()) project().scratch = false;
+    persist();
+  }
   if (!added.length) return;
   saveOwn();
   renderList();
@@ -133,7 +151,7 @@ function openSchematic(files, name) {
   openDesign(read, name || read.root.replace(/^.*\/|\.kicad_sch$/g, '') || 'KiCad import');
 }
 // sketch: the code that came along with a Wokwi diagram
-function openText(text, name, sketch) {
+function openText(text, name, sketch, link) {
   try {
     if (isBackup(text)) restoreBackup(text);
     else if (isKicad(text)) openDesign(text, name);
@@ -145,7 +163,7 @@ function openText(text, name, sketch) {
         name || 'Wokwi import',
         'Add these by hand, or describe them under Yours.',
       );
-    else openOwnFormat(text, name);
+    else openOwnFormat(text, name, link);
   } catch (e) {
     importFailed(e, name);
   }
@@ -161,7 +179,7 @@ function importFailed(e, name) {
   );
 }
 // One project file, or a Wokwi project as a zip or as its separate files.
-async function openFiles(files) {
+async function openFiles(files, link) {
   try {
     const texts = new Map();
     for (const file of files) {
@@ -170,7 +188,9 @@ async function openFiles(files) {
       else
         for (const [name, text] of await readZip(
           bytes,
-          inside => /\.(json|ino|py|kicad_sch|sch)$/i.test(inside) && !/(^|\/)(__MACOSX|_autosave-|\._)/.test(inside),
+          inside =>
+            /\.(json|perfwright|ino|py|kicad_sch|sch)$/i.test(inside) &&
+            !/(^|\/)(__MACOSX|_autosave-|\._)/.test(inside),
         ))
           texts.set(name, text);
     }
@@ -183,10 +203,17 @@ async function openFiles(files) {
       );
     const names = [...texts.keys()],
       sketch = texts.get(names.find(name => /\.ino$|(^|\/)main\.py$/i.test(name))),
-      main = names.find(name => /diagram\.json$/i.test(name)) || names.find(name => /\.(json|net)$/i.test(name));
-    if (!main) throw new Error('There is no project in this file. Choose a .json, .net, .kicad_sch or .zip file.');
+      main =
+        names.find(name => /diagram\.json$/i.test(name)) || names.find(name => /\.(perfwright|json|net)$/i.test(name));
+    if (!main)
+      throw new Error('There is no project in this file. Choose a .perfwright, .json, .net, .kicad_sch or .zip file.');
     const title = /diagram\.json$/i.test(main) ? files[0].name : main;
-    openText(texts.get(main), title.replace(/^diagram\.json$|(\.perfwright)?\.(json|net|zip)$/i, ''), sketch);
+    openText(
+      texts.get(main),
+      title.replace(/^diagram\.json$|(\.perfwright)?\.(perfwright|json|net|zip)$/i, ''),
+      sketch,
+      link,
+    );
   } catch (e) {
     importFailed(e, files[0]?.name);
   }
@@ -200,7 +227,7 @@ $('imp').onclick =
   $('restorebtn').onclick =
     () => {
       $('projects').close();
-      $('file').click();
+      openDialog();
     };
 $('file').onchange = async () => {
   await openFiles([...$('file').files]);

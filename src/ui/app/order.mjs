@@ -16,6 +16,8 @@ export const APP = [
   'sheet-editor',
   'demos',
   'exports',
+  'files',
+  'update',
   'pdf',
   'modes',
   'busy',

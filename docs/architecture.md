@@ -134,6 +134,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `sketch` | Writes an Arduino sketch with this board's pin numbers and a small test for what is wired to them |
 | `pystarter` | Writes a Python program with this board's pin numbers and a small test for what is wired to them |
 | `share` | Puts a project into a link and reads it back |
+| `update` | Which releases are newer than the running app, and their notes as safe HTML |
 
 **Simulate**
 
@@ -271,6 +272,8 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `commands` | Command search (Ctrl+K): every action by name |
 | `keyboard` | Every keyboard shortcut, and the list that explains them |
 | `part-menu` | The menu on a right click: on a part, the board, a part in the library, a panel tab, or anywhere else |
+| `files` | The project's file on disk: Ctrl S writes back to it |
+| `update` | Desktop app only: the notice about a newer release |
 | `share` | Share a board as a link, and look at a board someone sent as one |
 | `offline` | The hosted copy stays in the browser, so it opens without a network and can be installed |
 | `start` | Opens the last board and draws the page for the first time |

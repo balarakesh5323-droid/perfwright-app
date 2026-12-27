@@ -4,6 +4,16 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+### Added
+
+- Save writes the project to a file, and Ctrl S writes back to the same file. Ctrl Shift S saves to a new one. Chrome, Edge and the desktop app; Firefox and Safari still download the file.
+- The desktop app opens `.perfwright` files on a double-click.
+- The desktop app says when a newer release is out and shows what changed. It asks GitHub for the list of releases and sends nothing about you or your projects. "Stop checking" turns it off.
+
+### Fixed
+
+- Import in the desktop app's menu could not open a zip or a schematic with several sheets.
+
 ## [3.2.0] - 2026-12-26
 
 ### Added

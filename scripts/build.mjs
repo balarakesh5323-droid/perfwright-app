@@ -1,5 +1,6 @@
 // Joins everything into one page, dist/index.html, that works offline.
 import fs from 'node:fs';
+import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { buildSync } from 'esbuild';
 import { APP } from '../src/ui/app/order.mjs';
@@ -80,6 +81,8 @@ const notice =
   `<!-- Perfwright ${version}. Apache-2.0. Part data partly from Perfboard Studio (Apache-2.0). ` +
   'Embeds IBM Plex (OFL-1.1) and Lucide icons (ISC). See THIRD_PARTY_NOTICES.md. -->';
 const code = [...dataCode, core, `const { ${coreNames.join(', ')} } = CORE;`, app].join('\n');
+// the page's files share one scope: a name declared twice must stop the build, not blank the page
+new vm.Script(code, { filename: 'page.js' });
 const html = page
   .replace('<head>', () => '<head>' + notice)
   .replace('/*STYLES*/', () => [...fonts, read('src/ui/app.css')].join('\n'))

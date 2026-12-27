@@ -1191,6 +1191,27 @@ textarea {
 #nosave[hidden] {
   display: none;
 }
+#update {
+  position: fixed;
+  right: 16px;
+  bottom: 40px;
+  z-index: 39;
+  width: min(380px, calc(100vw - 32px));
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#update[hidden] {
+  display: none;
+}
+#updatenotes {
+  max-height: 40vh;
+  overflow: auto;
+}
+#updatenotes ul {
+  padding-left: 18px;
+}
 footer {
   display: flex;
   align-items: center;

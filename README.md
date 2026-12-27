@@ -180,6 +180,8 @@ Board 30 x 20, 9 parts, 7 nets: 7 wired, 0 open, 0 short
 | Feature | What you get |
 |---|---|
 | Projects | Saved as you type, many at once |
+| Files | Ctrl+S writes back to your file (Chrome, Edge, desktop); the desktop app opens `.perfwright` files on a double-click |
+| Updates | The desktop app says when a release is out and shows what changed. It only reads the release list from GitHub, and you can turn it off |
 | Version history | Named versions, automatic ones before Route and Auto-place, undo list |
 | Back up and restore | Everything in one file |
 | Share a link | The whole board in the link itself; nothing is stored on a server |

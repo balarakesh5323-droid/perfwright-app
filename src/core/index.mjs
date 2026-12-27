@@ -155,3 +155,4 @@ export { searchParts } from './search.mjs';
 export { shrinkBoard } from './optimise.mjs';
 export { probeOf } from './probe.mjs';
 export { causeOf } from './cause.mjs';
+export { newerReleases, notesHtml } from './update.mjs';

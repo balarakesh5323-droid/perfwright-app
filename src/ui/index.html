@@ -88,7 +88,7 @@
             id="file"
             type="file"
             multiple
-            accept=".json,.net,.kicad_sch,.sch,.zip,.ino,.py"
+            accept=".perfwright,.json,.net,.kicad_sch,.sch,.zip,.ino,.py"
             hidden
           />
         </div>
@@ -379,6 +379,17 @@
       <b>Not saved.</b> Storage is full or blocked, so closing this page loses your changes.
       <button id="nosave-file">Save to a file</button>
     </div>
+    <aside id="update" class="float" aria-labelledby="updatetitle" hidden>
+      <b id="updatetitle"></b>
+      <details>
+        <summary>What changed</summary>
+        <div id="updatenotes"></div>
+      </details>
+      <div class="row">
+        <button id="updateget" class="primary">Download</button><button id="updatelater">Later</button
+        ><button id="updateoff">Stop checking</button>
+      </div>
+    </aside>
     <footer id="foot"></footer>
     <div id="ctx" class="float" role="menu" aria-label="Board" hidden></div>
     <dialog id="cmdk" aria-label="Command search">

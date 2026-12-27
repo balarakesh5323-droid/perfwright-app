@@ -46,11 +46,17 @@ function showProject(ok = true) {
   // several tabs of the app can be told apart by their boards
   document.title = projectName() === UNTITLED ? PAGE_TITLE : `${projectName()} · Perfwright`;
   if (document.activeElement !== $('pname')) $('pname').value = projectName();
-  $('psave').textContent = ok ? (project() ? 'Saved' : '') : 'Not saved';
+  const link = fileLinks.get(store.current),
+    behind = link && link.written !== projectText();
+  $('psave').textContent = !ok ? 'Not saved' : behind ? 'File not saved' : project() ? 'Saved' : '';
   $('psave').classList.toggle('bad', !ok);
-  $('psave').title = ok
-    ? 'Saved in this browser as you work'
-    : 'Storage is full or blocked. Export the project to keep it.';
+  $('psave').title = !ok
+    ? 'Storage is full or blocked. Export the project to keep it.'
+    : behind
+      ? `${link.name} is behind. Ctrl S writes it.`
+      : link
+        ? `Saved in ${link.name}`
+        : 'Saved in this browser as you work';
   // stays until a save works again
   $('nosave').hidden = ok;
 }
@@ -128,6 +134,7 @@ function startDoc(d, name, scratch) {
   future = [];
   leaveBoard();
   doc = relabel(d, cat);
+  fileLinks.delete(store.current);
   store = removeProject(store, store.current);
   if (name || doc.parts.length)
     store.items[store.current] = {
@@ -140,9 +147,14 @@ function startDoc(d, name, scratch) {
   renderList();
   render();
 }
+// a file keeps its own name even when a second project here had to be numbered
+function nameInFile() {
+  const link = fileLinks.get(store.current);
+  return link && projectName() === link.as ? link.title : projectName();
+}
 const projectText = () => {
   const own = ownUsed(doc, cat);
-  return JSON.stringify({ name: projectName(), ...doc, ...(own.length ? { own } : {}) }, null, 1);
+  return JSON.stringify({ name: nameInFile(), ...doc, ...(own.length ? { own } : {}) }, null, 1);
 };
 function openProject(id) {
   const p = store.items[id];
@@ -213,6 +225,7 @@ $('projlist').onclick = e => {
     if (doomed !== b.dataset.rm) doomed = b.dataset.rm;
     else {
       store = removeProject(store, doomed);
+      fileLinks.delete(doomed);
       if (doomed === store.current) {
         leaveBoard();
         doc = newDoc(doc.board.cols, doc.board.rows);
