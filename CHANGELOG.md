@@ -4,6 +4,8 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-26
+
 ### Added
 
 - Many more words in the box at the top: about 100 more parts to add to the open design, from sensors and displays to radio, motor and power modules.
