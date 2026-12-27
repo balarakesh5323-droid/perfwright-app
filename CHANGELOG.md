@@ -4,6 +4,8 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [3.3.0] - 2026-12-27
+
 ### Added
 
 - Save writes the project to a file, and Ctrl S writes back to the same file. Ctrl Shift S saves to a new one. Chrome, Edge and the desktop app; Firefox and Safari still download the file.
