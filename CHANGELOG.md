@@ -4,6 +4,8 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [3.5.1] - 2026-12-30
+
 ### Added
 
 - The NodeMCU and Wemos D1 mini read a voltage on `A0` in the simulator: `ADC(0)`.
