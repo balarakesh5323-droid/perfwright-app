@@ -588,7 +588,7 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
     for (const [from, to] of feeds) lines.push(`D ${pinsNamed(from)[0]} ${pinsNamed(to)[0]} 0.3`);
     for (const [name, to, ohms] of ties) lines.push(`R ${pinsNamed(to)[0]} ${pinsNamed(name)[0]} ${ohms}`);
     for (const q of mcu.def.pins)
-      if (io.test(q.name)) {
+      if (io.test(q.name) || mcu.board.analog.includes(q.name)) {
         const node = pinNode(mcu.ref + '.' + q.n);
         mcu.pins.push({ name: q.name, node, index: lines.length, used: nm.has(mcu.ref + '.' + q.n) });
         add(mcu.ref, 'pin', `P ${node} ${gnd}`, { name: q.name });

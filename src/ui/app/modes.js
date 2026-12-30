@@ -10,8 +10,9 @@ function setMode(mode) {
   if (mode === 'code') {
     if (!brain())
       return toast('Put a board that runs a program, such as an Arduino or a Pico, on the design first.', true);
-    showSheet(''); // the editor needs the room an open panel takes on a phone
-    return openCode();
+    openCode();
+    showSheet(''); // the editor needs the room an open panel takes on a phone, and opening it opens one
+    return render();
   }
   if (mode === 'simulate' || mode === 'build') {
     if (codeOpen) closeCode();
@@ -39,7 +40,15 @@ function drawFiles() {
   $('files').innerHTML = `<h4>${ic('folder-open')}Programs</h4>${boards
     .map(p => {
       const spoken = boardOf(p.id).language;
-      return `<button data-file="${p.ref}" class="${p.ref === shown ? 'on' : ''}" aria-pressed="${p.ref === shown}">${ic('square-code')}<span>${p.ref} · ${esc(cat.get(p.id).name)}<small>${spoken === 'arduino' ? 'sketch.ino' : 'main.py'}</small></span></button>`;
+      return `<button data-file="${p.ref}" class="${p.ref === shown ? 'on' : ''}" aria-pressed="${p.ref === shown}">${ic('square-code')}<span>${p.ref} · ${esc(cat.get(p.id).name)}<small>${mainName(spoken)}</small></span></button>${Object.keys(
+        filesOf(doc, p.ref),
+      )
+        .sort()
+        .map(name => {
+          const on = p.ref === shown && name === codeFile;
+          return `<button data-file="${p.ref}" data-name="${esc(name)}" class="extra${on ? ' on' : ''}" aria-pressed="${on}">${esc(name)}</button>`;
+        })
+        .join('')}`;
     })
     .join('')}`;
 }
@@ -52,8 +61,9 @@ $('modes').onclick = e => {
   setMode(mode);
 };
 $('files').onclick = e => {
-  const ref = e.target.closest('[data-file]')?.dataset.file;
+  const { file: ref, name = '' } = e.target.closest('[data-file]')?.dataset ?? {};
   if (!ref) return;
   pickBoard(ref);
+  showFile(name);
   render();
 };

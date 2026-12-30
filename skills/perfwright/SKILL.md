@@ -61,7 +61,7 @@ All operations run in order; if one fails, nothing is saved. Positions are holes
 | Nets | `connect` pins, net · `disconnect` pin · `rename_net` from, to · `name_pin` pin, name · `delete_net` name · `clear_nets` unnamed_only |
 | Layout | `place` · `route` profile · `optimise` effort (1 to 3) · `autofix` · `add_conductor` kind (`trace`, `wire`), from [x,y], to [x,y], via · `remove_conductor` kind, index · `clear_routes` · `cut_strip` x, y, between |
 | Notes and checks | `add_note` x, y, text · `edit_note` index, x, y, text · `ignore_finding` code, message · `restore_finding` key |
-| Code | `set_program` board, code · `generate_program` board |
+| Code | `set_program` board, code, file (empty code removes the file) · `generate_program` board |
 | Own parts | `define_part` spec {name, rows, count, spacing, width, length, height (mm), pins [{name, role}]} · `set_pinout` id, order · `set_measured` id, size {width, length, height, spacing} |
 | Blocks | `save_block` refs, out, name · `insert_block` file, x, y |
 | Case | `set_case` box, size · `arrange_case` · `case_board` face, x, y, turn · `part_to_case` ref · `part_to_board` ref · `place_on_case` ref, face, x, y, d · `add_lead` ref, pin · `move_lead` ref, pin, x, y · `drop_lead` ref, pin · `lead_length` ref, mm · `jumper_pad` id, x, y |
@@ -70,7 +70,7 @@ All operations run in order; if one fails, nothing is saved. Positions are holes
 
 ## Reading and testing
 
-- `inspect_project` include: `summary`, `parts`, `nets`, `map` (the board as text), `routes`, `findings`, `review`, `routers`, `bom`, `wires`, `steps`, `progress`, `case`, `schematic`, `programs`, `notes`. Also `explain` (a part) and `compare_with` (an older file).
+- `inspect_project` include: `summary`, `parts`, `nets`, `map` (the board as text), `routes`, `findings`, `review`, `routers`, `bom`, `wires`, `steps`, `progress`, `case`, `schematic`, `programs`, `files`, `notes`. Also `explain` (a part) and `compare_with` (an older file).
 - `simulate_project`: `seconds`, `inputs` (the reply lists their names), `events` such as `[{"at": 0.5, "set": {"SW1": true}}]` or `{"at": 1, "send": "on\n", "board": "M1"}`, `programs` to try code without saving, `watch`. `hex` runs a compiled file on an ATmega328P; `timeline` writes a `.vcd` of every pin and bus byte; `real_serial` compares the real board's output with the simulated one (`board` picks which board these belong to).
 - `diagnose_board`: `readings` measured on a real board, or `tolerance: true`.
 - `import_project`: KiCad netlist or schematic (6 or newer, or zipped), Wokwi `diagram.json` or zip, share link. `update` applies a newer KiCad export to an existing project.

@@ -74,6 +74,7 @@ function render() {
   $('rows').value = doc.board.rows;
   drawFlow();
   drawCode();
+  drawTape();
 }
 const openFromStatus = e => {
   const count = e.target.closest('[data-open], [data-board]');

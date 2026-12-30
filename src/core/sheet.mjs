@@ -7,7 +7,8 @@
 //   labels   [pin]                    pins whose wire was given the name of the net by hand
 //   hand     true                     the drawing is a person's now, so nothing is wired by itself
 import { addPart, connect, keepManual, netMap, pinHoles, renameNet, unusedNet } from './doc.mjs';
-import { resized } from './mounts.mjs';
+import { breadRot } from './breadboard.mjs';
+import { canGrow, resized } from './mounts.mjs';
 import { isGround, isSupply } from './names.mjs';
 import { fits, links } from './smart.mjs';
 import { stripRot } from './strip.mjs';
@@ -365,7 +366,7 @@ export function labelPin(doc, pin, text) {
 
 // A free place on the board where no pin touches another. The board grows until there is one.
 function freePlace(doc, cat, id) {
-  const rot = doc.board.strip ? stripRot(cat.get(id)) : 0;
+  const rot = doc.board.strip ? stripRot(cat.get(id)) : doc.board.bread ? breadRot(cat.get(id)) : 0;
   for (let board = doc.board; ; board = resized(board, Math.min(120, board.cols + 6), Math.min(80, board.rows + 4))) {
     const d = { ...doc, board };
     for (let y = 1; y < board.rows; y++)
@@ -374,7 +375,8 @@ function freePlace(doc, cat, id) {
         if (fits(d, cat, part) && !links(d, cat, part).length && pinHoles(part, cat).length)
           return { board, x, y, rot };
       }
-    if (board.cols >= 120 && board.rows >= 80) return null;
+    // a breadboard stops growing long before a perfboard does
+    if (!canGrow(board)) return null;
   }
 }
 // Adds a part at (x, y) of the sheet. It gets a place on the board too; nothing is connected.

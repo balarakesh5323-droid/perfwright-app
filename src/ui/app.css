@@ -682,9 +682,23 @@ header,
   max-width: min(560px, 90%);
   padding: 10px 14px;
   border-color: var(--ok);
+  /* from the middle of the screen only half of it is left; this lets a message use the rest */
+  width: max-content;
 }
 #toast.bad {
   border-color: var(--a);
+}
+/* with a mouse a message waits under the pointer, so it sits above the zoom buttons */
+@media (min-width: 601px) and (pointer: fine) {
+  #toast {
+    bottom: calc(112px + var(--code, 0px));
+  }
+}
+/* a finger cannot go round a message, so a tap goes through it to the board */
+@media (pointer: coarse) {
+  #toast {
+    pointer-events: none;
+  }
 }
 #auto.on {
   border-color: var(--a);
@@ -1459,6 +1473,13 @@ button.danger {
 #ctx > button > i {
   width: 16px;
 }
+#ctx > button > i.swatch {
+  width: 14px;
+  height: 14px;
+  margin: 0 1px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
 #ctx hr {
   border: 0;
   border-top: 1px solid var(--line);
@@ -1761,6 +1782,39 @@ button:disabled {
   flex: 1;
   display: flex;
   min-height: 0;
+}
+#cfiles {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line);
+}
+#cfiles button,
+#cfiles input {
+  flex: none;
+  height: 28px;
+}
+#cfiles .sq {
+  width: 28px;
+  padding: 0;
+}
+#cfiles .on {
+  color: var(--a);
+  border-color: var(--a);
+}
+#cfiles > div {
+  position: sticky;
+  right: 0;
+  display: flex;
+  flex: 1 0 auto;
+  gap: 4px;
+  background: var(--s1);
+}
+#cfiles span {
+  flex: 1;
 }
 #cgut,
 #chl,
@@ -2854,7 +2908,7 @@ h4 .link {
   }
   .cbody {
     display: grid;
-    grid-template: minmax(0, 62fr) minmax(0, 38fr) / 32px minmax(0, 1fr);
+    grid-template: minmax(0, 62fr) minmax(130px, 38fr) / 32px minmax(0, 1fr); /* room for some output */
   }
   .cbody > .cside {
     grid-column: 1 / -1;
@@ -3597,7 +3651,20 @@ h4 .link {
 #sheetmini svg {
   display: block;
   max-width: 110px;
-  max-height: 28dvh; /* on a short phone it reached down over the zoom buttons */
+  /* what is left between the bar above and the zoom buttons below */
+  max-height: min(28dvh, calc(100cqh - 214px));
+}
+/* the canvas has to have a height of its own for that */
+@media (max-width: 600px) {
+  #stagewrap {
+    container-type: size;
+  }
+}
+/* too short to be a map */
+@container stage (max-height: 270px) {
+  #sheetmini {
+    display: none;
+  }
 }
 #sheetmini .here {
   fill: var(--a);
@@ -3666,6 +3733,9 @@ body[data-mode='code'] #files {
 }
 #files button.on {
   background: var(--s3);
+}
+#files .extra {
+  padding-left: 34px;
 }
 #files small {
   display: block;
@@ -3913,7 +3983,7 @@ body[data-mode='simulate'] #tools {
     display: none;
   }
   #exp {
-    width: 92px;
+    width: calc(92px + (var(--text, 1) - 1) * 60px); /* or larger writing is cut off */
   }
   .hrow:not(.tools) .projname input {
     width: 60px;
@@ -3927,13 +3997,28 @@ body[data-mode='simulate'] #tools {
 .size i {
   font-style: normal;
 }
-/* the smallest phones: the editor's buttons take a second line instead of running into each other */
+/* the smallest phones: the editor's buttons show only their icons, so that one line holds them */
 @media (max-width: 380px) {
   #code header {
     flex-wrap: wrap;
   }
-  #code header button {
-    flex: none;
+  #code header button,
+  #code header .sq {
+    flex: 1 1 0;
+    min-width: 28px;
+    padding: 0;
+    justify-content: center;
+  }
+  /* out of sight and still read out */
+  :is(#crun, #cpause, #cstep) {
+    gap: 0;
+  }
+  :is(#crun, #cpause, #cstep) span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 
@@ -3952,4 +4037,39 @@ body[data-mode='simulate'] #tools {
 }
 .more-across[hidden] {
   display: none;
+}
+#wiredlg {
+  width: min(360px, calc(100vw - 24px));
+}
+#wiredlg label {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+#tour {
+  position: fixed;
+  left: 50%;
+  bottom: 56px;
+  transform: translateX(-50%);
+  z-index: 40;
+  width: min(340px, calc(100vw - 24px));
+  padding: 14px 16px;
+}
+#tour small {
+  color: var(--m);
+}
+.tour-at {
+  outline: 2px solid var(--a);
+  outline-offset: -2px;
+}
+/* these buttons can be filled with the accent, so their ring goes outside */
+#route.tour-at,
+#modes .tour-at {
+  outline-offset: 2px;
+}
+/* clear of both bars at the bottom of a small screen */
+@media (max-width: 800px), (max-height: 500px), (max-width: 1100px) and (orientation: portrait) {
+  #tour {
+    bottom: 124px;
+  }
 }

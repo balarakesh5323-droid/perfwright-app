@@ -78,21 +78,21 @@ export function breadFindings(doc, cat) {
     taken.set(key(p.x, p.y), p.id);
   }
   if (doc.routes.traces.length)
-    out.push(['error', 'solder-on-breadboard', 'a breadboard takes jumper wires only; remove the solder traces', []]);
+    out.push(['error', 'solder-on-breadboard', 'A breadboard takes jumper wires only; remove the solder traces', []]);
   const bodies = doc.parts.map(p => ({ ref: p.ref, body: bodyRect(p, cat) }));
   for (const w of doc.routes.wires)
     for (const [x, y] of [w.a, w.b]) {
       if (!holeExists(doc.board, x, y)) {
-        out.push(['error', 'no-hole', `a jumper ends at (${x},${y}), where the breadboard has no hole`, []]);
+        out.push(['error', 'no-hole', `A jumper ends at (${x}, ${y}), where the breadboard has no hole`, []]);
         continue;
       }
       const at = holeName(x, y),
         other = taken.get(key(x, y));
-      if (other) out.push(['error', 'hole-taken', `a jumper and ${other} both need hole ${at}`, []]);
+      if (other) out.push(['error', 'hole-taken', `A jumper and ${other} both need hole ${at}`, []]);
       taken.set(key(x, y), 'another jumper');
       const over = bodies.find(b => covers(b.body, x, y));
       if (over && !other)
-        out.push(['warning', 'wire-under-part', `the jumper at ${at} lies under ${over.ref}`, [over.ref]]);
+        out.push(['warning', 'wire-under-part', `The jumper at ${at} lies under ${over.ref}`, [over.ref]]);
     }
   // legs that share a row of five are joined, so both must be meant to be
   const rows = new Map();

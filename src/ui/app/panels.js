@@ -21,6 +21,7 @@ const addPanel = (key, panel) => {
 const modeOn = () => !!PANELS[tab].takesBoard;
 
 function setTab(next) {
+  stopMeasure();
   const last = PANELS[tab],
     panel = PANELS[next];
   if (view === 'schematic' && panel.takesBoard) setView('top');
@@ -42,6 +43,7 @@ function setTab(next) {
   else render();
 }
 function leaveModes() {
+  stopMeasure(); // a part to place or another tool takes the next click
   if (!modeOn()) return;
   PANELS[tab].close?.();
   tab = 'checks';

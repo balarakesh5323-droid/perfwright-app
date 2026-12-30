@@ -45,7 +45,7 @@ const highlightPython = text =>
 // read(text): what runs, or an error with a line; Run: the class that runs it; opens: a line after which the next one goes further in
 const PYTHON = {
   highlight: highlightPython,
-  read: (text, language) => MCU.readPython(text, language),
+  read: (text, language, files) => MCU.readPython(text, language, files),
   Run: () => MCU.Python,
   starter: () => exportPython(doc, cat, projectName(), brain()?.ref),
   blank: 'import time\n\nwhile True:\n    time.sleep(1)\n',
@@ -60,7 +60,7 @@ const LANGUAGES = {
   arduino: {
     title: 'Arduino code',
     highlight: highlightCpp,
-    read: text => MCU.compile(text),
+    read: (text, _, files) => MCU.compile(text, files),
     Run: () => MCU.Sketch,
     starter: () => exportSketch(doc, cat, projectName(), brain()?.ref),
     blank: 'void setup() {\n  \n}\n\nvoid loop() {\n  \n}\n',

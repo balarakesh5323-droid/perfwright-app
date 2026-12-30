@@ -1,13 +1,13 @@
 // What the code editor offers while typing: names, pins of this board and short help, taken from the simulator itself.
 import { boardOf } from './boards.mjs';
 import { ARDUINO_HELP, PYTHON_HELP } from './codehelp.mjs';
-import { scan } from './cparse.mjs';
+import { LIBRARY, scan } from './cparse.mjs';
 import { DRIVERS, driverText } from './drivers.mjs';
 import { CLASSES, CONSTANTS, FUNCTIONS, INSTANCES, PRELUDE } from './library.mjs';
 import { Func } from './pycompile.mjs';
 import { scanPython } from './pyparse.mjs';
 import { LIBRARIES } from './pylibraries.mjs';
-import { Python } from './python.mjs';
+import { builtIntoBoard, Python } from './python.mjs';
 import { reprOf } from './pytext.mjs';
 import { Bound, Class, Float, Module, Wrapped, typeOf, types } from './pyvalues.mjs';
 
@@ -120,6 +120,7 @@ function programOf(text) {
   const names = new Map(),
     classes = new Map(),
     lines = text.split('\n');
+  const program = { names, classes, lines };
   let inside = null;
   const note = (map, name, from) => map.has(name) || map.set(name, from);
   lines.forEach((line, i) => {
@@ -136,6 +137,7 @@ function programOf(text) {
           .filter(Boolean),
         members: new Map(),
         line: i,
+        program, // where the names it uses are looked up
       };
       classes.set(m[1], inside);
       note(names, m[1], { made: inside });
@@ -145,7 +147,7 @@ function programOf(text) {
         entry = { params: m[2].trim(), help: (doc || said).slice(0, 120) };
       if (inside && indent > inside.indent) inside.members.set(m[1], entry);
       else note(names, m[1], entry);
-      if (!inside) for (const p of m[2].split(',')) note(names, /^\W*(\w*)/.exec(p)[1], {});
+      if (!inside) for (const p of m[2].split(',')) note(names, /^\W*(\w*)/.exec(p)[1], { param: true });
     } else if ((m = /^\s*import\s+(.+)/.exec(line))) {
       for (const part of m[1].split(',')) {
         const [, module, as] = /^\s*([\w.]+)(?:\s+as\s+(\w+))?/.exec(part) || [];
@@ -170,9 +172,9 @@ function programOf(text) {
     }
   });
   names.delete('');
-  return { names, classes, lines };
+  return program;
 }
-function python(text, at, word, boardId) {
+function python(text, at, word, boardId, others) {
   const { vm, names: modules, module } = modulesOf(boardId),
     program = programOf(text),
     before = text.slice(0, at - word.length),
@@ -187,40 +189,68 @@ function python(text, at, word, boardId) {
     })
     .at(-1);
 
-  // Something found is { v } for a value of the simulator, { of } for an object of a class, or { made }, { mine } for a class of
-  // the program and an object of it, or an entry of programOf.
-  const follow = (entry, depth) => {
+  // the other files of the program, read when a name leads into one
+  const read = new Map(),
+    userModule = name => {
+      if (!Object.hasOwn(others, `${name}.py`) || builtIntoBoard(name)) return null;
+      if (!read.has(name)) read.set(name, programOf(others[`${name}.py`]));
+      return read.get(name);
+    };
+
+  // Something found is { v } for a value of the simulator, { of } for an object of a class, { made }, { mine } for a class of
+  // the program and an object of it, { file } for another file of it, or an entry of programOf.
+  // from: the file whose names the entry is written with
+  const follow = (entry, depth, from = program) => {
     if (!entry || depth > 6) return null;
     if (entry.made) return entry;
     if (entry.module) {
+      const file = userModule(entry.module);
+      if (file) return entry.name ? follow(file.names.get(entry.name), depth + 1, file) : { file };
       const m = module(entry.module);
       if (entry.also && entry.also !== entry.module) module(entry.also);
       const v = entry.name && m ? m.dict.get(entry.name) : m;
       return v === undefined || v === null ? null : { v };
     }
     if (entry.params !== undefined) return entry;
-    return entry.value === undefined ? null : result(entry.value, depth + 1);
+    return entry.value === undefined ? null : result(entry.value, depth + 1, from);
   };
   const builtIn = name => (vm.builtins.has(name) ? { v: vm.builtins.get(name) } : null);
-  const starred = name =>
-    [...program.names.values()]
-      .filter(e => e.all)
-      .map(e => module(e.all)?.dict.get(name))
-      .find(v => v !== undefined);
-  const named = (name, depth) => {
-    if (name === 'self' && home) return { mine: home };
-    if (program.names.has(name)) return follow(program.names.get(name), depth);
-    const v = starred(name);
-    return v === undefined ? builtIn(name) : { v };
+  const starred = (name, from) => {
+    for (const { all } of from.names.values()) {
+      if (!all) continue;
+      const file = userModule(all),
+        found = file
+          ? follow(file.names.get(name), 1, file)
+          : module(all)?.dict.has(name)
+            ? { v: module(all).dict.get(name) }
+            : null;
+      if (found) return found;
+    }
+    return null;
+  };
+  const named = (name, depth, from = program) => {
+    if (name === 'self' && home && from === program) return { mine: home };
+    if (from.names.has(name)) return follow(from.names.get(name), depth, from);
+    return starred(name, from) ?? builtIn(name);
+  };
+  // a class of the program and everything it inherits from, each one once: a class can name itself as its base
+  const lineage = (c, depth, seen = new Set()) => {
+    if (seen.has(c)) return [];
+    seen.add(c);
+    const above = c.bases.flatMap(base => {
+      const up = named(base, depth + 1, c.program);
+      return up?.made ? lineage(up.made, depth, seen) : up ? [{ of: up.v }] : [];
+    });
+    return [{ own: c }, ...above];
   };
   const member = (found, name, depth) => {
     if (!found) return null;
+    if (found.file) return follow(found.file.names.get(name), depth + 1, found.file);
     if (found.mine || found.made) {
-      const c = found.mine ?? found.made;
-      if (c.members.has(name)) return follow(c.members.get(name), depth + 1);
-      for (const base of c.bases) {
-        const up = named(base, depth + 1),
-          got = up && member(up.made ? { made: up.made } : { of: up.v }, name, depth + 1);
+      for (const { own, of } of lineage(found.mine ?? found.made, depth)) {
+        const got = own
+          ? own.members.has(name) && follow(own.members.get(name), depth + 1, own.program)
+          : member({ of }, name, depth + 1);
         if (got) return got;
       }
       return null;
@@ -235,11 +265,11 @@ function python(text, at, word, boardId) {
     return v === undefined ? null : member({ of: typeOf(v) }, name, depth);
   };
   // what comes out of an expression such as Pin(2) or machine.Pin(2, Pin.OUT)
-  const result = (value, depth) => {
+  const result = (value, depth, from) => {
     for (const [test, type] of LITERAL) if (test.test(value)) return { of: types[type] };
     const m = new RegExp(`^(${NAME}(?:\\.${NAME})*)\\s*(\\(?)`).exec(value);
     if (!m) return null;
-    const found = chain(m[1].split('.'), depth);
+    const found = chain(m[1].split('.'), depth, from);
     if (!m[2]) return found;
     if (found?.made) return { mine: found.made };
     if (found?.v instanceof Class) return { of: found.v };
@@ -247,10 +277,10 @@ function python(text, at, word, boardId) {
     if (found?.v instanceof Func && found.v.name === 'LED') return { of: found.v.globals.get('PWMLED') };
     return null;
   };
-  const chain = ([first, ...rest], depth = 0) =>
-    rest.reduce((found, name) => member(found, name, depth), named(first, depth));
+  const chain = ([first, ...rest], depth = 0, from = program) =>
+    rest.reduce((found, name) => member(found, name, depth), named(first, depth, from));
 
-  const shown = (name, entry) => {
+  const shown = (name, entry, from = program) => {
     const { made, params, help = '' } = entry;
     if (made) {
       const init = made.members.get('__init__');
@@ -258,7 +288,11 @@ function python(text, at, word, boardId) {
     }
     if (params !== undefined)
       return { name, kind: 'function', sign: `(${params.replace(/^(self|cls),?\s*/, '')})`, help };
-    const found = follow(entry, 0);
+    const found = follow(entry, 0, from);
+    if (found?.file) return { name, kind: 'module', sign: null, help: '' };
+    // a class or a function that is imported from another file
+    if (found?.made) return shown(name, { made: found.made });
+    if (found?.params !== undefined) return shown(name, found);
     if (found?.v === undefined) return { name, kind: 'value', sign: null, help: '' };
     return { ...describe(vm, entry.name ?? name, found.v, entry.name && module(entry.module)), name };
   };
@@ -271,13 +305,14 @@ function python(text, at, word, boardId) {
     };
     const walk = f => {
       if (!f) return;
-      if (f.mine || f.made) {
-        const c = f.mine ?? f.made;
-        for (const [name, entry] of c.members) if (!name.startsWith('__')) add(shown(name, entry));
-        for (const base of c.bases) {
-          const up = named(base, 1);
-          walk(up?.made ? { made: up.made } : up?.v instanceof Class ? { of: up.v } : null);
-        }
+      if (f.file) {
+        for (const [name, entry] of f.file.names)
+          if (!entry.all && !entry.param && !entry.module && !name.startsWith('_')) add(shown(name, entry, f.file));
+      } else if (f.mine || f.made) {
+        for (const { own, of } of lineage(f.mine ?? f.made, 0))
+          if (!own) walk(of instanceof Class ? { of } : null);
+          else
+            for (const [name, entry] of own.members) if (!name.startsWith('__')) add(shown(name, entry, own.program));
       } else if (f.of) ofClass(f.of, true);
       else if (f.v instanceof Module) {
         for (const [name, v] of f.v.dict) {
@@ -296,11 +331,15 @@ function python(text, at, word, boardId) {
   let list = [];
   let m;
   if ((m = /^\s*from\s+([\w.]+)\s+import\s+[\w\s,(]*$/.exec(line))) {
-    const from = module(m[1]);
-    if (from) list = members({ v: from });
+    const file = userModule(m[1]),
+      found = file ? { file } : module(m[1]) && { v: module(m[1]) };
+    if (found) list = members(found);
   } else if (/^\s*(from|import)\s+[\w.]*$|^\s*import\s+.*,\s*$/.test(line)) {
     const start = /[\w.]*$/.exec(line)[0];
-    list = modules
+    const files = Object.keys(others)
+      .filter(name => name.endsWith('.py') && name !== 'main.py')
+      .map(name => name.slice(0, -3));
+    list = [...new Set([...files, ...modules])]
       .filter(name => name.startsWith(start))
       .map(name => ({ name: name.slice(start.length), kind: 'module', sign: null, help: '' }));
   } else if (lead) list = members(chain(lead.split('.')));
@@ -309,8 +348,10 @@ function python(text, at, word, boardId) {
       add = item => seen.has(item.name) || (seen.add(item.name), list.push(item));
     if (home) add({ name: 'self', kind: 'value', sign: null, help: '' });
     for (const [name, entry] of program.names)
-      if (entry.all) members({ v: module(entry.all) }).forEach(add);
-      else if (name !== word || entry.module) add(shown(name, entry));
+      if (entry.all) {
+        const file = userModule(entry.all);
+        members(file ? { file } : { v: module(entry.all) }).forEach(add);
+      } else if (name !== word || entry.module) add(shown(name, entry));
     for (const name of KEYWORDS) add({ name, kind: 'keyword', sign: null, help: '' });
     for (const [name, v] of vm.builtins) if (!name.startsWith('_')) add(describe(vm, name, v));
   }
@@ -323,6 +364,7 @@ function python(text, at, word, boardId) {
       name = path.at(-1);
     const entry = path.length === 1 && program.names.get(name);
     if (entry && (entry.made || entry.params !== undefined)) call.sign = shown(name, entry);
+    else if (found?.made) call.sign = shown(name, { made: found.made });
     else if (found?.params !== undefined) call.sign = shown(name, found);
     else if (found?.v !== undefined) {
       const owner = path.length > 1 ? chain(path.slice(0, -1)) : entry?.name ? { v: module(entry.module) } : null,
@@ -372,12 +414,56 @@ function declared(text) {
       });
   return out;
 }
-const bodyOf = (text, type) => new RegExp(`(?:class|struct) ${type}\\b[^{;]*\\{([\\s\\S]*?)\\n\\};`).exec(text)?.[1];
-function arduino(text, at, word) {
+// what stands between the braces that open just before `from`: one member a line, without the insides of methods
+function inside(code, from) {
+  let depth = 0,
+    body = '';
+  for (let i = from; i < code.length; i++) {
+    const c = code[i];
+    if (c === '{' && !depth++) body += c;
+    else if (c === '}' && !depth--) return { body, end: i + 1 };
+    else if (c === '}' && !depth) body += '}\n';
+    else if (!depth) body += /;/.test(c) || (c === ':' && /\b(public|private|protected)$/.test(body)) ? c + '\n' : c;
+  }
+  return { body, end: code.length };
+}
+// the members of the class or struct of that name, however its braces are laid out
+function bodyOf(text, type) {
+  const code = text.replace(/\/\/.*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g, m =>
+    m[0] === '/' ? ' ' : '""',
+  );
+  const named = new RegExp(`\\b(?:class|struct)\\s+${type}\\b[^{;()]*\\{`).exec(code);
+  let body = named && inside(code, named.index + named[0].length).body;
+  if (!named)
+    for (const open of code.matchAll(/\btypedef\s+struct\b[^{;]*\{/g)) {
+      const found = inside(code, open.index + open[0].length);
+      if (new RegExp(`^\\s*${type}\\s*;`).test(code.slice(found.end))) body = found.body;
+    }
+  // a method that is only announced is a function too
+  return body
+    ?.replace(/\bvirtual\s+/g, '')
+    .replace(/\)\s*const\b/g, ')')
+    .replace(/\)\s*;/g, ') {\n');
+}
+// the program as the compiler sees it: the source files, and the headers that one of them includes
+function joined(text, others) {
+  const included = t => [...t.matchAll(/#include\s*[<"]([\w.-]+)[">]/g)].map(m => m[1]),
+    parts = new Set(Object.keys(others).filter(name => /\.(c|cpp|ino)$/.test(name))),
+    wanted = [text, ...[...parts].map(name => others[name])].flatMap(included);
+  for (let i = 0; i < wanted.length; i++) {
+    const name = wanted[i];
+    if (!Object.hasOwn(others, name) || parts.has(name)) continue;
+    parts.add(name);
+    wanted.push(...included(others[name]));
+  }
+  const all = [text, ...[...parts].map(name => others[name])].join('\n');
+  return { all, files: included(all) };
+}
+function arduino(text, at, word, others) {
   const before = text.slice(0, at - word.length),
-    files = [...text.matchAll(/#include\s*[<"]([\w.]+)[">]/g)].map(m => m[1]),
+    { all, files } = joined(text, others),
     drivers = driverText(files.filter(file => DRIVERS.includes(file))),
-    own = declared(text);
+    own = declared(all);
   // a parameter or a variable inside a function counts as well
   const item = (name, { params, type }) => ({
     name,
@@ -391,7 +477,7 @@ function arduino(text, at, word) {
         const known = ARDUINO_HELP.get(`${name}.${key}`);
         return { name: key, kind: 'function', sign: known?.sign ?? paramsOf(params), help: known?.help ?? '' };
       });
-    const body = bodyOf(text, type) ?? bodyOf(drivers, type)?.replace(/^[\s\S]*?\bpublic:/, '');
+    const body = bodyOf(all, type) ?? bodyOf(drivers, type)?.replace(/^[\s\S]*?\bpublic:/, '');
     return body ? [...declared(body)].filter(([key]) => key !== type).map(([key, entry]) => item(key, entry)) : [];
   };
   const objectType = name => INSTANCES[name]?.cls ?? own.get(name)?.type;
@@ -449,19 +535,41 @@ function wantsPin(call, language, text) {
     !(language === 'micropython' && /^(PWM|I2C|SoftI2C|SPI|SoftSPI|NeoPixel|DHT\d+|OneWire)$/.test(name))
   );
 }
+// the files and libraries that can stand after #include; quote: the " or < before the name
+function includes(quote, word, text, at, others) {
+  const close = quote === '<' ? '>' : '"',
+    closed = text[at] === close,
+    names = quote === '<' ? Object.keys(LIBRARY) : Object.keys(others).filter(name => /\.(h|hpp)$/.test(name)),
+    list = names
+      .filter(name => name.toLowerCase().startsWith(word.toLowerCase()) && !(closed && name === word))
+      .sort()
+      .slice(0, MOST)
+      .map(name => ({
+        name,
+        kind: quote === '<' ? 'library' : 'file',
+        sign: null,
+        help: '',
+        insert: closed ? name : name + close,
+      }));
+  return { from: at - word.length, list, call: null };
+}
 // text: the program, at: the cursor, boardId: which board runs it, pins: [{ code, note }] as boardPins in roles.mjs gives them.
+// others: the other files of the program as { name: text }, the main one among them.
 // Returns { from, list: [{ name, kind, sign, help }], call: { sign, help, name, index } or null }; from is where the word begins.
-export function suggest(text, at, boardId, pins = []) {
+export function suggest(text, at, boardId, pins = [], others = {}) {
   const { language } = boardOf(boardId),
     word = /[A-Za-z_]?\w*$/.exec(text.slice(0, at))[0],
     nothing = { from: at, list: [], call: null },
     pieces = (language === 'arduino' ? p => scan(p, true) : scanPython)(text.slice(0, at)),
     last = pieces.at(-1);
   if (last?.t === 'com' && !(last.v.startsWith('/*') && last.v.endsWith('*/'))) return nothing;
+  const header = language === 'arduino' && /(?:^|\n)[ \t]*#[ \t]*include[ \t]*([<"])([\w.-]*)$/.exec(text.slice(0, at));
+  if (header) return includes(header[1], header[2], text, at, others);
   if (last?.t === 'bad' && /['"]/.test(last.v)) return nothing;
   if (language === 'arduino' && pieces.slice(pieces.findLastIndex(p => p.v === '\n') + 1).some(p => p.v === '"'))
     return nothing;
-  const { list, call } = language === 'arduino' ? arduino(text, at, word) : python(text, at, word, boardId),
+  const { list, call } =
+      language === 'arduino' ? arduino(text, at, word, others) : python(text, at, word, boardId, others),
     from = at - word.length,
     empty =
       call &&

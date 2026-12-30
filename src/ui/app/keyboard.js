@@ -111,6 +111,7 @@ document.addEventListener('keydown', e => {
     e.preventDefault();
     return;
   }
+  if (tour !== null && e.key === 'Escape') return endTour();
   if (modeOn()) {
     if (PANELS[tab].key?.(e)) return;
     if (e.key === 'Escape') {
@@ -120,6 +121,7 @@ document.addEventListener('keydown', e => {
     if (['rotate', 'lock'].includes(actionOf(e)) || /^(Delete|Backspace)$/.test(e.key)) return;
   }
   if (e.key === 'Escape') {
+    if (tape) return stopMeasure();
     lugFrom = null;
     if (from) {
       from = null;

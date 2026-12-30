@@ -143,6 +143,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `sim` | Turns a document into the line format read by the Rust simulator in sim/ |
 | `chips` | Logic chips for the simulator: which functions each one consists of, and on which pins |
 | `boards` | The boards that run code in the simulator: their pins, levels and language |
+| `sources` | The extra files of a program: their names, and line numbers that say which file they are in |
 | `board` | A board wired into the circuit simulator |
 | `runner` | What every kind of code on a board needs, whatever its language: pins, signals that run by themselves, waiting, and stopping at a line |
 | `intent` | Reads which parts a sentence asks for and adds them to the open design |
@@ -260,6 +261,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `sim-inputs` | The inputs of the simulator: every switch, button, key, knob and measured value of the circuit in one table |
 | `languages` | What the code editor needs to know about each language a board can run |
 | `code-complete` | Offers names, pins and short help while you type in the code editor |
+| `code-files` | The files of the program that is shown: the tabs above the editor, and adding, renaming and deleting |
 | `code-editor` | The code editor under the board in Simulate |
 | `live-bench` | Live bench (experimental): a real board on a USB serial port, next to the simulated one |
 | `photo` | Compares the soldered board with the plan |
@@ -276,6 +278,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `update` | Desktop app only: the notice about a newer release |
 | `share` | Share a board as a link, and look at a board someone sent as one |
 | `offline` | The hosted copy stays in the browser, so it opens without a network and can be installed |
+| `tour` | The first-run tour: four cards that point at where to add parts, wire, check and build |
 | `start` | Opens the last board and draws the page for the first time |
 <!-- end -->
 

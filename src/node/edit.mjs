@@ -31,7 +31,8 @@ import { extract, insertBlock, moveGroup, turnGroup, lockGroup, alignGroup, spre
 import { setBox, placePart, placeBoard, arrangeCase, BOXES } from '../core/enclosure.mjs';
 import { toCase, toBoard, addLead, dropLead, moveLead, setLeadLength, jumperTo } from '../core/leads.mjs';
 import { moveSymbol, turnSymbol, tidySheet, drawWire, labelPin, eraseWire } from '../core/sheet.mjs';
-import { withProgram, brainOf, boardOf } from '../core/boards.mjs';
+import { withProgram, brainOf, boardOf, filesOf, withFiles } from '../core/boards.mjs';
+import { MOST_FILES, caseTwin, mainName, validName } from '../core/sources.mjs';
 import { exportSketch } from '../core/sketch.mjs';
 import { exportPython } from '../core/pystarter.mjs';
 import { guide } from '../core/guide.mjs';
@@ -201,7 +202,7 @@ export const OPS = {
   add_parts_from_text: (s, op) => {
     need(op, 'text');
     const made = withBoard(op.text, s.cat),
-      added = made && !s.doc.parts.length ? made : addParts(s.doc.parts.length ? s.doc : null, op.text, s.cat);
+      added = made && !s.doc.parts.length ? made : addParts(s.doc, op.text, s.cat);
     done(added.doc && added, `No parts found in "${op.text}". See list_library for the words it knows.`);
     s.doc = added.doc;
     useParts(s.cat, s.doc);
@@ -365,7 +366,8 @@ export const OPS = {
     s.doc = relabel(done(toggleCut(s.doc, s.cat, op.x, op.y, !!op.between), 'No cut possible there'), s.cat);
   },
   clear_routes: s => {
-    s.doc = { ...s.doc, routes: { traces: [], wires: [], ...(s.doc.board.strip ? { cuts: [] } : {}) } };
+    const wires = s.doc.routes.wires.filter(w => w.locked);
+    s.doc = { ...s.doc, routes: { traces: [], wires, ...(s.doc.board.strip ? { cuts: [] } : {}) } };
   },
   corner_mounts: s => {
     const made = cornerMounts(s.doc, s.cat);
@@ -401,10 +403,18 @@ export const OPS = {
     s.doc = restore(s.doc, op.key);
   },
   set_program: (s, op) => {
-    need(op, 'code');
+    if (typeof op.code !== 'string' || (!op.code && !op.file)) need(op, 'code');
     const part = op.board ? partOf(s, op.board) : brainOf(s.doc);
     if (!part || !boardOf(part.id)) throw new Error('No board that runs code in this project.');
-    s.doc = withProgram(s.doc, part.ref, op.code);
+    const { language } = boardOf(part.id);
+    if (!op.file || op.file === mainName(language)) return void (s.doc = withProgram(s.doc, part.ref, op.code));
+    if (!validName(op.file, language)) throw new Error(`"${op.file}" is not a file name this board takes.`);
+    const twin = caseTwin(filesOf(s.doc, part.ref), op.file);
+    if (twin) throw new Error(`There is already a file named ${twin}.`);
+    const mine = { ...filesOf(s.doc, part.ref), [op.file]: op.code };
+    if (!op.code) delete mine[op.file]; // no text takes the file away
+    if (Object.keys(mine).length > MOST_FILES) throw new Error(`A board can have ${MOST_FILES} extra files.`);
+    s.doc = withFiles(s.doc, part.ref, mine);
   },
   generate_program: (s, op) => generateProgram(s, op.board),
   define_part: (s, op) => {

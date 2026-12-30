@@ -38,13 +38,15 @@ const SPI_PINS = [
 export const machine = vm => {
   const { board } = vm,
     isEsp = !!board.esp,
-    isPico = board.language === 'micropython' && !isEsp;
+    isPico = board.language === 'micropython' && !isEsp,
+    isEsp8266 = isEsp && board.analog[0] === 'A0'; // one converter of 10 bits, on a pin of its own
   // the number of a pin from what a program writes for it
   const pinNumber = p => {
     if (p instanceof Instance && p.cls.is(Pin)) return p.pin;
     const name = isInt(p) ? 'GP' + p : textOf(p).toUpperCase(),
       n = name === 'LED' && board.led ? vm.number[board.led] : vm.number[name.replace('GPIO', 'GP')];
-    if (n === undefined) raise('ValueError', isInt(p) ? 'invalid pin' : `unknown named pin "${p}"`);
+    if (n === undefined || (isEsp8266 && name === 'A0'))
+      raise('ValueError', isInt(p) ? 'invalid pin' : `unknown named pin "${p}"`);
     if (isPico && board.led === 'LED' && name === 'GP25')
       vm.hint("On the W models the LED is not on GPIO 25. Write Pin('LED', Pin.OUT).");
     return n;
@@ -209,11 +211,22 @@ export const machine = vm => {
     runWave(self);
   };
 
+  const tenBits = self => {
+    vm.loose(self.pin);
+    return Math.max(0, Math.min(1023, Math.floor((vm.analog[self.pin] / board.top) * 1024)));
+  };
   const ADC = native('ADC', {
+    ...(isEsp8266 && {
+      read(_, [self]) {
+        vm.cycles += 5 * 16;
+        return tenBits(self);
+      },
+    }),
     __init__(_, [self, pin]) {
+      if (isEsp8266 && !(isInt(pin) && Number(pin) === 0)) raise('ValueError', 'not a valid ADC Channel: write ADC(0)');
       if (isEsp) {
-        const n = pinNumber(pin);
-        if (!board.analog.includes(vm.names[n])) raise('ValueError', 'invalid ADC pin');
+        const n = isEsp8266 ? vm.number.A0 : pinNumber(pin);
+        if (n === undefined || !board.analog.includes(vm.names[n])) raise('ValueError', 'invalid ADC pin');
         Object.assign(self, { channel: n, pin: n });
         vm.known(n);
         vm.mode[n] = IN;
@@ -241,6 +254,7 @@ export const machine = vm => {
     __repr__: (_, [self]) => `<ADC channel=${self.channel}>`,
     read_u16(_, [self]) {
       vm.cycles += 5 * 16;
+      if (isEsp8266) return Math.round((tenBits(self) * 65535) / 1023);
       // the sensor in the chip: 0.706 V at 27 °C, 1.721 mV less for each degree more
       if (isEsp) {
         vm.loose(self.pin);

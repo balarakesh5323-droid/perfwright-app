@@ -1000,8 +1000,8 @@ class Compiler {
   }
 }
 // Compiles a module. Returns run(frame), a generator; frame: { vars, globals, up }.
-export function compilePython(vm, text, own = true) {
+export function compilePython(vm, text, own = true, base = 0) {
   const compiler = new Compiler(vm, own),
     scope = newScope('module', null);
-  return compiler.block(parsePython(text), scope);
+  return compiler.block(parsePython(text, base), scope);
 }

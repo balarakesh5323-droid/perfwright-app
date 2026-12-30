@@ -11,10 +11,10 @@ addTool('wires', {
       wires = [...jumpers, ...leads];
     if (!wires.length) return note('info', 'This board has no jumper wires.');
     const longest = Math.max(...wires.map(wire => wire.cut));
-    const row = ({ label, net, cut, colour, a, b, pad, ref, name }, i) =>
+    const row = ({ label, net, cut, colour, awg, a, b, pad, ref, name }, i) =>
       `<button class="cutwire" data-wire="${i}"><b>${label}</b>
         <span><i style="width:${(cut / longest) * 100}%;background:${colour.hex}"></i>
-        <small>${esc(net || 'no net')}, ${pad ? `pad (${pad}) to ${ref} ${esc(name)}` : `(${a}) to (${b})`}</small></span><em>${cut} mm</em></button>`;
+        <small>${esc(net || 'no net')}, ${pad ? `pad (${pad}) to ${ref} ${esc(name)}` : `(${a}) to (${b})`}</small></span><em>${cut} mm${awg ? `, AWG ${awg}` : ''}</em></button>`;
     const sums = totals.map(({ colour, mm }) => `${(mm / 10).toFixed(0)} cm ${colour}`).join(', ');
     return `<p class="fine">Cut them all first. The length includes ${bareEnds(doc)} mm to strip at each end. Solid wire of 0.5 mm (AWG 24) suits signals, 0.6 mm (AWG 22) or more suits supplies.</p>
       ${wires.map(row).join('')}<p class="fine">You need ${sums}.</p>

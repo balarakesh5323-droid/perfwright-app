@@ -95,23 +95,25 @@ export function breadRoute(doc, cat) {
 }
 
 // The legs and body of a part in each quarter turn, relative to pin 1
-const shapes = (part, cat, rect = roomRect) =>
+const shapes = (part, cat, rect = roomRect, apart = rect) =>
   [0, 1, 2, 3].map(rot => {
     const at = { ...part, x: 0, y: 0, rot };
-    // all of the part as it is drawn, so nothing is laid out under it, where there is room for that
-    return { rot, pins: pinHoles(at, cat), body: rect(at, cat) };
+    // body covers holes, room keeps other parts away: all of the part as it is drawn, where there is room for that
+    return { rot, pins: pinHoles(at, cat), body: rect(at, cat), room: apart(at, cat) };
   });
+const shifted = (r, x, y) => ({ x0: r.x0 + x, y0: r.y0 + y, x1: r.x1 + x, y1: r.y1 + y });
 const moved = (shape, x, y) => ({
   rot: shape.rot,
   x,
   y,
   pins: shape.pins.map(p => ({ id: p.id, x: p.x + x, y: p.y + y })),
-  body: { x0: shape.body.x0 + x, y0: shape.body.y0 + y, x1: shape.body.x1 + x, y1: shape.body.y1 + y },
+  body: shifted(shape.body, x, y),
+  room: shifted(shape.room, x, y),
 });
 // every place on an empty board where all legs have a hole
-function seats(part, cat, board, rect) {
+function seats(part, cat, board, rect, away) {
   const out = [];
-  for (const shape of shapes(part, cat, rect))
+  for (const shape of shapes(part, cat, rect, away))
     for (let y = -20; y < BREAD.rows + 20; y++) {
       if (!shape.pins.every(p => holeExists(board, p.x - Math.min(...shape.pins.map(q => q.x)), p.y + y))) continue;
       for (let x = -40; x < board.cols + 40; x++)
@@ -160,10 +162,11 @@ function lay(order, doc, cat, choices, held) {
   };
   const fits = seat => {
     for (const other of seated.values()) {
-      const a = seat.body,
-        b = other.body;
+      const a = seat.room || seat.body,
+        b = other.room || other.body;
       if (a.x0 < b.x1 - 0.05 && b.x0 < a.x1 - 0.05 && a.y0 < b.y1 - 0.05 && b.y0 < a.y1 - 0.05) return false;
-      if (seat.pins.some(p => covers(b, p.x, p.y)) || other.pins.some(p => covers(a, p.x, p.y))) return false;
+      if (seat.pins.some(p => covers(other.body, p.x, p.y)) || other.pins.some(p => covers(seat.body, p.x, p.y)))
+        return false;
       for (const p of seat.pins)
         for (const q of other.pins)
           if ((p.x === q.x && p.y === q.y) || (groupOf(p.x, p.y) === groupOf(q.x, q.y) && own(p.id) !== own(q.id)))
@@ -242,12 +245,16 @@ function lay(order, doc, cat, choices, held) {
 // Auto-place on a breadboard. The long board is taken when the short one has no room.
 // Returns the placed document, or null when the parts do not fit.
 export function breadPlace(doc, cat, opts = {}) {
-  return layOut(doc, cat, opts, roomRect) ?? layOut(doc, cat, opts, bodyRect);
+  // a drawing that lies over its own holes leaves no way to wire it, so then only the parts keep clear of it
+  return (
+    layOut(doc, cat, opts, roomRect) ?? layOut(doc, cat, opts, bodyRect, roomRect) ?? layOut(doc, cat, opts, bodyRect)
+  );
 }
-function layOut(doc, cat, { seed = 7, tries = 8 }, rect) {
+function layOut(doc, cat, { seed = 7, tries = 8 }, rect, away = rect) {
   const sizes = BREAD.sizes.filter(cols => cols >= doc.board.cols);
   const nm = netMap(doc),
     own = id => nm.get(id) || id;
+  let spare = null; // wired, but with a part past the end of the short board
   for (const cols of sizes) {
     const d = clone(doc);
     d.board.cols = cols;
@@ -260,10 +267,10 @@ function layOut(doc, cat, { seed = 7, tries = 8 }, rect) {
           const none = { x0: -99, y0: -99, x1: -99, y1: -99 };
           held.set(i, { rot: p.rot || 0, x: p.x, y: p.y, pins: pinHoles(p, cat), body: none });
         } else if (p.fixed) {
-          const seat = moved(shapes(p, cat, rect)[p.rot || 0], p.x, p.y);
+          const seat = moved(shapes(p, cat, rect, away)[p.rot || 0], p.x, p.y);
           if (seat.pins.every(q => holeExists(d.board, q.x, q.y))) held.set(i, seat);
         }
-        return held.has(i) ? [] : seats(p, cat, d.board, rect).filter(seat => apart(seat, own));
+        return held.has(i) ? [] : seats(p, cat, d.board, rect, away).filter(seat => apart(seat, own));
       });
     // the large parts first, then the capacitors that have to sit by a chip, then the rest
     const supplied = new Set(d.parts.map(p => nm.get(supplyPin(p, cat))).filter(Boolean)),
@@ -289,7 +296,11 @@ function layOut(doc, cat, { seed = 7, tries = 8 }, rect) {
         }
       } else order = [made.stuck, ...order.filter(i => i !== made.stuck)];
     }
-    if (best && (!best.failed || cols === sizes.at(-1))) return best.doc;
+    if (!best) continue;
+    const past = best.doc.parts.some(p => !p.onCase && !p.fixed && away(p, cat).x1 > cols + 0.5);
+    if (cols === sizes.at(-1)) return best.failed && spare ? spare : best.doc;
+    if (!best.failed && !past) return best.doc;
+    if (!best.failed) spare = best.doc;
   }
-  return null;
+  return spare;
 }

@@ -771,6 +771,7 @@ class DS1302:
 const micro = text => ({ micro: text }),
   full = text => ({ full: text });
 export const LIBRARIES = {
+  __proto__: null,
   ...SENSORS,
   ...Object.fromEntries(Object.entries(standard).map(([name, text]) => [name, full(text)])),
   asyncio: { micro: standard.asyncio, full: standard.asyncio },

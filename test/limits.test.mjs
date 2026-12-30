@@ -30,7 +30,7 @@ const about = (parts, nets, code) =>
 
 test('5 V on a 3.3 V pin is found: on the net, through a button, a potentiometer and a pull-up', () => {
   const volts = (parts, nets, board = 'rpi-pico') => about([['M1', board], ...parts], nets, 'pin-overvoltage');
-  assert.match(volts([], { '5V': 'M1.VBUS M1.GP2' })[0], /^error: M1 GP2 can get 5 V, but stands 3\.3 V/);
+  assert.match(volts([], { '5V': 'M1.VBUS M1.GP2' })[0], /^error: M1 GP2 can get 5 V, above its 3\.3 V limit/);
   assert.match(
     volts([['SW1', 'tact-6x6']], { VCC: 'M1.VBUS SW1.A1', KEY: 'SW1.B1 M1.GP2' })[0],
     /^error: .*SW1 connects it to VCC when pressed\. Use 3V3/,
@@ -109,9 +109,9 @@ test('a load that is too much for one pin is found, with what to do about it', (
   const lit = { X: 'M1.GP2 R1.1', L: 'R1.2 D1.A', GND: 'D1.K M1.GND' };
   assert.match(
     load('rpi-pico', [['D1', 'led-5mm', 'red']], { X: 'M1.GP2 D1.A', GND: 'D1.K M1.GND' })[0],
-    /M1 GP2 is wired to D1 without a resistor.*Put 180 ohm in between; one pin is good for 12 mA/,
+    /M1 GP2 is wired to D1 without a resistor.*Put 180 Ω in between; one pin is good for 12 mA/,
   );
-  assert.match(load('rpi-pico', led('47'), lit)[0], /gives about 15 mA to D1\. Use larger resistors, about 180 ohm/);
+  assert.match(load('rpi-pico', led('47'), lit)[0], /gives about 15 mA to D1\. Use larger resistors, about 180 Ω/);
   assert.deepEqual(load('rpi-pico', led('330'), lit), []);
   // lit by a low pin, and the wrong way round for a high one
   const low = { X: 'M1.D2 D1.K', L: 'D1.A R1.1', '5V': 'R1.2 M1.5V' };

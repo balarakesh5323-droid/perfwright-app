@@ -59,6 +59,8 @@ const keepText = d => {
   const o = { ...d };
   if (doc.programs === undefined) delete o.programs;
   else o.programs = doc.programs;
+  if (doc.files === undefined) delete o.files;
+  else o.files = doc.files;
   return o;
 };
 function undo() {
@@ -120,6 +122,7 @@ function changeBoard(kind) {
   selected = null;
   multi = [];
   lastOut = null;
+  result = null; // what was said about the old layout does not hold for this one
   setTool('select');
   commit(r.doc);
   const done = {
@@ -173,14 +176,16 @@ $('route').onclick = () => {
 let clearArmed = null;
 $('clearroute').onclick = () => {
   const d = clone(doc);
-  const all = [...d.routes.traces, ...d.routes.wires, ...(d.routes.cuts || [])];
+  const locked = d.routes.wires.filter(w => w.locked);
+  const all = [...d.routes.traces, ...d.routes.wires, ...(d.routes.cuts || [])].filter(c => !c.locked);
   if (all.some(c => !c.manual)) d.routes = handOnly(d);
   else if (all.length && clearArmed !== doc) {
     clearArmed = doc;
     tab = 'checks';
     out(note('warning', 'Only hand wiring is left. Press Clear routes again to remove it too.'));
     return;
-  } else d.routes = { traces: [], wires: [], ...(d.board.strip ? { cuts: [] } : {}) };
+  } else if (!all.length && locked.length) return toast('Only locked wires are left. Unlock them to clear them.');
+  else d.routes = { traces: [], wires: locked, ...(d.board.strip ? { cuts: [] } : {}) };
   commit(d);
 };
 const drawTools = () => {

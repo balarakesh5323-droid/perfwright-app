@@ -21,7 +21,7 @@ import { RECIPES } from '../core/recipes.mjs';
 import { PART_WORDS } from '../core/intent.mjs';
 import { BOARD_WORDS } from '../core/smart.mjs';
 import { DEMO_GROUPS } from '../core/demos.mjs';
-import { boardOf, programOf } from '../core/boards.mjs';
+import { boardOf, filesOf, programOf } from '../core/boards.mjs';
 import { hookupOf } from '../core/hookup.mjs';
 import { isSimulated } from '../core/sim.mjs';
 import { catalog } from './project.mjs';
@@ -157,6 +157,8 @@ const SECTIONS = {
   schematic: ({ cat, doc }) => ({ drawing: doc.sheet ?? 'automatic', layout: sheetLayout(doc, cat) }),
   programs: ({ doc }) =>
     Object.fromEntries(doc.parts.flatMap(p => (programOf(doc, p.ref) ? [[p.ref, programOf(doc, p.ref)]] : []))),
+  files: ({ doc }) =>
+    Object.fromEntries(doc.parts.flatMap(p => (doc.files?.[p.ref] ? [[p.ref, filesOf(doc, p.ref)]] : []))),
   notes: ({ doc }) => ({ notes: doc.notes ?? [], info: doc.info, ignored: doc.ignored, readings: doc.readings }),
 };
 export const SECTION_NAMES = Object.keys(SECTIONS);

@@ -158,7 +158,7 @@ Copper takes the colour of its voltage. A four-channel scope measures frequency 
 
 ### For scripts and AI agents
 
-An agent can do the whole job for you: the [MCP server](docs/command-line.md) creates a project from a sentence or a parts list, edits it, imports KiCad and Wokwi designs, simulates the code, finds faults from your meter readings and exports files. You then open the result in the app, from the project file or a share link. The [agent skill](skills/perfwright/SKILL.md) teaches Claude and other agents how.
+An agent can do the whole job for you: the [MCP server](docs/command-line.md) creates a project from a sentence or a parts list, edits it, imports KiCad and Wokwi designs, simulates the code, finds faults from your meter readings and exports files. You then open the result in the app, from the project file or a share link. The [agent skill](skills/perfwright/SKILL.md) teaches an agent how.
 
 ```json
 {

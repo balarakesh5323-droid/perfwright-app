@@ -82,6 +82,13 @@ const SETTINGS = [
     ['green', 'Green'],
     ['violet', 'Violet'],
   ]),
+  onOffSetting(
+    'simple',
+    'Layout',
+    'Simple layout',
+    'Puts away the icon bar, progress strip, status bar and zoom buttons. Ctrl+, opens Settings again.',
+    false,
+  ),
   onOffSetting('activity', 'Layout', 'Icon bar', 'The strip of icons at the edge of the window.'),
   onOffSetting('library', 'Layout', 'Parts library', 'The side bar with the parts. Ctrl+B.'),
   onOffSetting('panel', 'Layout', 'Side panel', 'Checks, Build, Simulate and the rest. Ctrl+Alt+B.'),
@@ -233,6 +240,9 @@ function drawSettings() {
       .join('') +
     (!words.length && (!settingsCat || settingsCat === 'Editing')
       ? `<div class="row"><button data-open-board>${ic('ruler')}Board size, spacing and part sizes</button></div>`
+      : '') +
+    (!words.length && (!settingsCat || settingsCat === 'Layout')
+      ? `<div class="row"><button data-show-tour>${ic('info')}Show tour again</button></div>`
       : '');
 }
 function showSettings(cat = '') {
@@ -282,5 +292,8 @@ $('settings').addEventListener('click', e => {
   } else if (el && 'openBoard' in el.dataset) {
     $('settings').close();
     $('dimsbtn').onclick();
+  } else if (el && 'showTour' in el.dataset) {
+    $('settings').close();
+    showTour(0);
   }
 });

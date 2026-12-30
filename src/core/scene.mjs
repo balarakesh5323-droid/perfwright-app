@@ -679,7 +679,7 @@ function wireNodes(doc, cat) {
     const out = node(`W${i + 1}`, 'wire'),
       face = bread ? 0 : -thick,
       deep = bread ? 1.4 + (i % 4) * 0.5 : -thick - 1.4 - (i % 4) * 0.5,
-      colour = wireColour(doc, w.net).hex;
+      colour = wireColour(doc, w.net, w).hex;
     // the same way round other things, with the same corners, as on the flat board
     const run = paths[i].map(([x, y]) => [x * PITCH, y * PITCH]);
     for (const [x, z] of [run[0], run.at(-1)]) {

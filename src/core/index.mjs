@@ -14,19 +14,32 @@ export {
 } from './appstate.mjs';
 export { bandNames, kindOf, ledColour, screenBox, artBody, thumb, roomRect } from './art.mjs';
 export { makeRunner, expected, sayVolts, testPlan, mismatch, findFault } from './bench.mjs';
-export { cutList, cutSheet, bareEnds, padName } from './cutlist.mjs';
+export {
+  cutList,
+  cutSheet,
+  bareEnds,
+  padName,
+  chosenColour,
+  setWireColour,
+  WIRE_COLOURS,
+  WIRE_GAUGES,
+  wireSpec,
+  setWireSpec,
+  lockWire,
+} from './cutlist.mjs';
 export { wirePaths } from './wirepath.mjs';
 export { toBread, fromBread } from './breadmove.mjs';
 export { holeExists, holeName, breadRot } from './breadboard.mjs';
 export * as CASE from './enclosure.mjs';
 export { toCase, toBoard, moveLead, jumperTo, addLead, dropLead, setLeadLength, withNewLeads } from './leads.mjs';
-export { findingKey, notIgnored, ignore, restore } from './ignore.mjs';
+export { findingKey, findingTitle, notIgnored, ignore, restore } from './ignore.mjs';
 export { mentions, addParts, PART_WORDS } from './intent.mjs';
 export { changeNote } from './changes.mjs';
 export { twoBoards } from './multidemo.mjs';
 export { writePdf } from './pdfwrite.mjs';
 export { datasheet, pageTexts, REPO, PAGE, LINK_BOX } from './datasheet.mjs';
-export { boardOf, brainOf, brainsOf, programOf, withProgram, speaks } from './boards.mjs';
+export { boardOf, brainOf, brainsOf, programOf, withProgram, filesOf, withFiles, speaks } from './boards.mjs';
+export { MOST_FILES, PROGRAM_FILE, caseTwin, mainName, validName, lineBase, placeOf, lineText } from './sources.mjs';
 export { partList } from './bom.mjs';
 export { lvs, drc, erc } from './checks.mjs';
 export { relabel, lPath, addConductor, endsAt, removeConductor, reroute, routeStats } from './copper.mjs';

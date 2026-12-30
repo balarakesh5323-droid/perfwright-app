@@ -5,7 +5,7 @@ let live = null, // the open port: { port, reader, writer, link }
   liveLog = '', // everything the board said, for the monitor
   liveOutput = '', // what the program on the board printed, from its start, to hold against the simulator
   liveNews = '', // what happened last, in words
-  liveSure = false, // Save was pressed once
+  liveSure = '', // the button that writes to the board and was pressed once
   liveSaving = false,
   liveFrame = 0;
 const BENCH_SPEEDS = [9600, 19200, 38400, 57600, 115200, 230400],
@@ -100,35 +100,55 @@ async function liveDo(doing, work) {
     liveSay(e.message);
   }
 }
+// the files the program imports, which the board needs beside it
+const liveModules = () => Object.entries(codeFiles()).filter(([name]) => name.endsWith('.py'));
+async function liveWrite(link, files) {
+  for (const [name, text] of files) await link.saveFile(name, text);
+}
 const liveActions = {
   connect() {
     if (!live) return liveConnect();
     liveLeave(live);
     liveSay('Disconnected.');
   },
-  run: () =>
+  run() {
+    const files = liveModules();
+    if (files.length && liveSure !== 'run') {
+      liveSure = 'run';
+      return liveSay(`This writes ${files.map(f => f[0]).join(', ')} to the board, then runs. Press again to do it.`);
+    }
+    liveSure = '';
     liveDo('Sending the program…', async link => {
+      liveSaving = true; // Stop waits, as for Save
+      drawLive();
+      await liveWrite(link, files).finally(() => (liveSaving = false));
       liveOutput = '';
       const done = link.run(program(), liveKeep);
       drawLive();
       const { error, stopped } = await done;
       return stopped ? 'Stopped.' : error ? 'The program stopped with an error.' : 'The program finished.';
-    }),
+    });
+  },
   stop: () =>
     liveDo('Stopping…', async link => {
       await link.stop();
       return link.busy ? 'Stopping…' : 'Sent Ctrl+C.';
     }),
   save() {
-    if (!liveSure) {
-      liveSure = true;
-      return liveSay('This replaces main.py on the board. Press again to do it.');
+    const files = liveModules(),
+      names = ['main.py', ...files.map(f => f[0])].join(', ');
+    if (liveSure !== 'save') {
+      liveSure = 'save';
+      return liveSay(`This replaces ${names} on the board. Press again to do it.`);
     }
+    liveSure = '';
     liveDo('Writing main.py…', async link => {
       liveSaving = true;
       drawLive();
-      const size = await link.saveMain(program()).finally(() => (liveSaving = false));
-      return `Saved main.py, ${size} bytes. It runs when the board next starts.`;
+      const size = await liveWrite(link, files)
+        .then(() => link.saveMain(program()))
+        .finally(() => (liveSaving = false));
+      return `Saved ${names}. main.py is ${size} bytes and runs when the board next starts.`;
     });
   },
   monitor: () => (liveView = 'monitor'),
@@ -140,7 +160,7 @@ const liveActions = {
 $('cbench').addEventListener('click', e => {
   const action = e.target.closest('[data-bench]')?.dataset.bench;
   if (!action) return;
-  if (action !== 'save') liveSure = false;
+  if (action !== liveSure) liveSure = '';
   liveActions[action]();
   drawLive();
 });
@@ -188,11 +208,15 @@ function drawLive() {
   button('run').disabled = button('save').disabled = !link || link.busy;
   button('stop').hidden = languageName() === 'arduino';
   button('stop').disabled = !link || liveSaving; // a half written file helps nobody
-  button('save').innerHTML = ic('download') + (liveSure ? 'Replace main.py?' : 'Save as main.py');
-  button('save').classList.toggle('danger', liveSure);
+  button('save').innerHTML = ic('download') + (liveSure === 'save' ? 'Replace main.py?' : 'Save as main.py');
+  button('save').classList.toggle('danger', liveSure === 'save');
+  button('run').classList.toggle('danger', liveSure === 'run');
   $('bsend').disabled = $('bin').querySelector('button').disabled = !link;
   $('bnote').textContent = python
-    ? 'Run sends the program and stores nothing. Save replaces main.py on the board. Libraries the program imports must already be on the board.'
+    ? (liveModules().length
+        ? 'Run writes your other .py files to the board, then sends the program without storing it. Save also replaces main.py.'
+        : 'Run sends the program and stores nothing. Save replaces main.py on the board.') +
+      ' Libraries the program imports must already be on the board.'
     : languageName() === 'arduino'
       ? 'Sketches cannot be uploaded from here. Upload with the Arduino IDE, close its serial monitor, then connect.'
       : 'Programs cannot be sent to this board from here. The monitor shows what it prints on the port.';
@@ -261,6 +285,6 @@ function openLiveBench() {
 function liveForget() {
   liveOutput = '';
   liveNews = '';
-  liveSure = false;
+  liveSure = '';
   liveFor = null;
 }

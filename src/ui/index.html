@@ -216,7 +216,7 @@
             <select id="cboard" aria-label="Board whose program is shown" hidden></select>
             <button id="crun" data-c="run" title="Compile and run (Ctrl+Enter)">Run</button
             ><button id="cpause" data-c="pause">Pause</button
-            ><button id="cstep" data-c="step" title="Run one line"><s data-ic="redo-dot"></s>Step</button
+            ><button id="cstep" data-c="step" title="Run one line"><s data-ic="redo-dot"></s><span>Step</span></button
             ><small id="cstate" role="status"></small
             ><button
               class="sq"
@@ -233,6 +233,7 @@
               <s data-ic="x"></s>
             </button>
           </header>
+          <nav id="cfiles" aria-label="Files of this program"></nav>
           <div class="cbody">
             <div id="cgut" title="Click a number to stop at that line"></div>
             <div class="cedit">
@@ -316,7 +317,7 @@
             </div>
           </div>
           <div id="cmsg" hidden></div>
-          <input type="file" id="inofile" accept=".ino,.cpp,.py,.txt" hidden /><input
+          <input type="file" id="inofile" accept=".ino,.cpp,.c,.h,.hpp,.py,.txt" hidden /><input
             type="file"
             id="photofile"
             accept="image/*"
@@ -392,6 +393,26 @@
     </aside>
     <footer id="foot"></footer>
     <div id="ctx" class="float" role="menu" aria-label="Board" hidden></div>
+    <div id="tour" class="float" role="dialog" aria-label="Tour" hidden></div>
+    <dialog id="wiredlg" aria-labelledby="wireh">
+      <form method="dialog">
+        <div class="dh"><h3 id="wireh"></h3></div>
+        <div class="db">
+          <label
+            >Thickness (optional)
+            <select id="wireawg"></select
+          ></label>
+          <label
+            >Largest current, A (optional) <input id="wireamps" type="number" min="0" max="1000" step="any"
+          /></label>
+          <p class="fine">Checks warns when the current is more than the wire carries.</p>
+          <div class="row">
+            <button class="primary" value="save">Save</button>
+            <button value="">Cancel</button>
+          </div>
+        </div>
+      </form>
+    </dialog>
     <dialog id="cmdk" aria-label="Command search">
       <label class="search"
         ><s data-ic="search"></s

@@ -59,14 +59,59 @@ function openMenu(at, title, entries) {
       .map((e, i) => {
         if (e === '-') return '<hr role="separator">';
         const role = e.on === undefined ? 'menuitem' : 'menuitemcheckbox',
-          icon = e.on === undefined ? e.icon : e.on ? 'check' : '';
-        return `<button role="${role}" data-i="${i}" ${e.act ? `data-act="${e.act}"` : ''} ${e.on === undefined ? '' : `aria-checked="${e.on}"`}>${icon ? ic(icon) : '<i></i>'}<span>${e.text}</span><kbd>${e.key}</kbd></button>`;
+          icon = e.on === undefined ? e.icon : e.on ? 'check' : '',
+          dot = e.swatch && `<i class="swatch" style="background:${e.swatch}"></i>`;
+        return `<button role="${role}" data-i="${i}" ${e.act ? `data-act="${e.act}"` : ''} ${e.on === undefined ? '' : `aria-checked="${e.on}"`}>${dot || (icon ? ic(icon) : '<i></i>')}<span>${e.text}</span><kbd>${dot && e.on ? ic('check') : e.key}</kbd></button>`;
       })
       .join('');
   m.hidden = false;
   m.style.left = Math.max(8, Math.min(at.clientX, innerWidth - m.offsetWidth - 8)) + 'px';
   m.style.top = Math.max(8, Math.min(at.clientY, innerHeight - m.offsetHeight - 8)) + 'px';
   m.querySelector('button').focus({ preventScroll: true });
+}
+
+// the insulation colour of the jumper that was clicked, and of the others on its net
+function wireMenu(ev, index) {
+  const wire = doc.routes.wires[index],
+    now = chosenColour(doc, wire);
+  const pick = (text, name, swatch) => ({
+    ...entry(text, '', () => commit(setWireColour(doc, index, name)), '', now === name),
+    swatch,
+  });
+  openMenu(ev, wire.net ? `Wire colour, net ${wire.net}` : 'Wire colour', [
+    pick('Usual colour', null),
+    '-',
+    ...Object.entries(WIRE_COLOURS).map(([name, hex]) => pick(name[0].toUpperCase() + name.slice(1), name, hex)),
+    '-',
+    entry(wire.locked ? 'Unlock wire' : 'Lock wire', wire.locked ? 'lock-open' : 'lock', () =>
+      commit(lockWire(doc, index, !wire.locked)),
+    ),
+    entry(
+      'Thickness and current…',
+      'ruler',
+      () => wireDialog(index),
+      wireSpec(doc, wire).awg ? `AWG ${wireSpec(doc, wire).awg}` : '',
+    ),
+  ]);
+}
+function wireDialog(index) {
+  const wire = doc.routes.wires[index],
+    { awg, amps } = wireSpec(doc, wire);
+  $('wireh').textContent = wire.net ? `Wires of net ${wire.net}` : 'This wire';
+  $('wireawg').innerHTML =
+    '<option value="">Not set</option>' +
+    Object.entries(WIRE_GAUGES)
+      .sort((a, b) => a[0] - b[0])
+      .map(([g, max]) => `<option value="${g}">AWG ${g}, up to ${max} A</option>`)
+      .join('');
+  $('wireawg').value = awg || '';
+  $('wireamps').value = amps || '';
+  $('wiredlg').returnValue = '';
+  $('wiredlg').onclose = () => {
+    if ($('wiredlg').returnValue === 'save')
+      commit(setWireSpec(doc, index, { awg: $('wireawg').value, amps: +$('wireamps').value }));
+  };
+  $('wiredlg').showModal();
 }
 
 function partMenu(ev, ref) {
@@ -86,7 +131,19 @@ function partMenu(ev, ref) {
 }
 
 const zoomTo = z => () => $('zoom').querySelector(`[data-z="${z}"]`).click();
-const toggle = (text, id) => entry(text, '', () => setPref(id, !pref(id)), '', pref(id));
+// a bar the simple layout has put away reads as off, and asking for it ends the simple layout
+const toggle = (text, id) =>
+  entry(
+    text,
+    '',
+    () => {
+      const on = !shows(id);
+      if (on && SIMPLE_HIDES.includes(id)) setPref('simple', false);
+      setPref(id, on);
+    },
+    '',
+    shows(id),
+  );
 const settingsEntry = () => entry('Settings…', 'settings', () => showSettings(), 'Ctrl ,');
 const resetLayout = () => {
   focused = false;
@@ -95,6 +152,8 @@ const resetLayout = () => {
 
 function layoutMenu(at) {
   openMenu(at, 'Layout', [
+    toggle('Simple layout', 'simple'),
+    '-',
     toggle('Parts library', 'library'),
     toggle('Side panel', 'panel'),
     toggle('Icon bar', 'activity'),
@@ -138,6 +197,7 @@ function boardMenu(at) {
     entry('Solder side', 'flip-horizontal-2', clickOn('vbot'), '', view === 'bottom'),
     entry('Schematic', 'workflow', clickOn('vsch'), '', view === 'schematic'),
     entry('3D view', 'box', show3d),
+    ...(flat ? [entry('Measure a distance', 'ruler', startMeasure)] : []),
     ...(flat ? [entry('Copy a picture', 'copy', copyPicture)] : []),
     '-',
     entry('Zoom in', 'zoom-in', zoomTo('+')),
@@ -202,6 +262,8 @@ $('ctx').onclick = e => {
   menuRuns[i]();
 };
 $('ctx').onkeydown = e => {
+  // a key that edits the board closes the menu first: what it was opened for may be gone afterwards
+  if (e.key === 'Delete' || e.key === 'Backspace' || e.ctrlKey || e.metaKey) closeMenus();
   if (e.key === 'Escape' || e.key === 'Tab') {
     e.preventDefault();
     closeMenus();

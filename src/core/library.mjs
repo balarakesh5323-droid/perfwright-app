@@ -19,6 +19,7 @@ const tftColours = (prefix, orange) =>
     }).map(([name, colour]) => [prefix + name, [colour, 'u16']]),
   );
 export const CONSTANTS = {
+  __proto__: null,
   HIGH: [1, 'i16'],
   LOW: [0, 'i16'],
   INPUT: [0, 'i16'],
@@ -187,6 +188,7 @@ const order = (a, b) => (a < b ? -1 : a > b ? 1 : 0),
   math = (fn, n = 1) => F(Array(n).fill('f'), 'f', (_, a) => f32(fn(...a)), 1600);
 
 export const FUNCTIONS = {
+  __proto__: null,
   pinMode: F(['u8', 'u8'], 'v', (vm, [p, m]) => vm.pinMode(p, m), 60),
   digitalWrite: F(['u8', 'u8'], 'v', (vm, [p, v]) => vm.digitalWrite(p, v), 60),
   digitalRead: F(['u8'], 'i16', (vm, [p]) => vm.digitalRead(p), 52),
@@ -433,6 +435,7 @@ export const FUNCTIONS = {
 // written in the sketch language itself, because other parts have to see every step on the pins
 const each = 'for (uint8_t i = 0; i < 8; i++) {';
 export const PRELUDE = {
+  __proto__: null,
   shiftOut: `void shiftOut(uint8_t data, uint8_t clock, uint8_t order, uint8_t v) { ${each} digitalWrite(data, order == LSBFIRST ? (v >> i) & 1 : (v >> (7 - i)) & 1); digitalWrite(clock, HIGH); digitalWrite(clock, LOW); } }`,
   shiftIn: `uint8_t shiftIn(uint8_t data, uint8_t clock, uint8_t order) { uint8_t v = 0; ${each} digitalWrite(clock, HIGH); if (digitalRead(data)) v |= order == LSBFIRST ? 1 << i : 1 << (7 - i); digitalWrite(clock, LOW); } return v; }`,
 };
@@ -733,6 +736,7 @@ const readNumber = (vm, re, make) => {
 };
 
 export const CLASSES = {
+  __proto__: null,
   String: {
     methods: {
       length: str([], 'u16', s => s.length),
@@ -1144,6 +1148,7 @@ CLASSES.Adafruit_SH1106G = {
   },
 };
 export const INSTANCES = {
+  __proto__: null,
   Serial: { cls: 'Hardware' },
   Wire: { cls: 'Wire', need: 'Wire.h' },
   SPI: { cls: 'Spi', need: 'SPI.h' },

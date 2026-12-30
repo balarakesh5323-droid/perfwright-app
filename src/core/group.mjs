@@ -1,7 +1,7 @@
 // Working on several parts at once: move, copy, and keep a group as a reusable block.
 // A block is a small document of its own, with the parts moved to the top left.
 import { shareMeasured } from './measured.mjs';
-import { newDoc, nextRef, bodyRect, removePart, shifted, pinHoles } from './doc.mjs';
+import { newDoc, nextRef, bodyRect, removePart, shifted, pinHoles, lookOf } from './doc.mjs';
 import { clone } from './util.mjs';
 import { isGround, isSupply } from './names.mjs';
 import { sharePinouts } from './pinout.mjs';
@@ -29,7 +29,7 @@ export function extract(doc, cat, refs) {
     return q;
   });
   d.nets = doc.nets
-    .map(n => ({ name: n.name, pins: n.pins.filter(p => set.has(p.split('.')[0])) }))
+    .map(n => ({ ...lookOf(n), name: n.name, pins: n.pins.filter(p => set.has(p.split('.')[0])) }))
     .filter(n => n.pins.length > 1 || (n.pins.length && shared(n.name)));
   const orders = Object.entries(doc.pinouts || {}).filter(([id]) => d.parts.some(p => p.id === id));
   if (orders.length) d.pinouts = Object.fromEntries(orders);
@@ -92,12 +92,13 @@ function build(doc, cat, block, [ox, oy]) {
       same = shared(n.name) && d.nets.find(q => q.name.toUpperCase() === n.name.toUpperCase());
     if (same) {
       same.pins.push(...pins);
+      Object.assign(same, { ...lookOf(n), ...lookOf(same) });
       continue;
     }
     let name = n.name;
     const stem = n.name.replace(/_\d+$/, '').slice(0, 34);
     for (let k = 2; d.nets.some(q => q.name === name); k++) name = `${stem}_${k}`;
-    d.nets.push({ name, pins });
+    d.nets.push({ ...lookOf(n), name, pins });
   }
   d.nets = d.nets.filter(n => n.pins.length > 1);
   return { doc: d, refs: [...names.values()] };

@@ -63,15 +63,22 @@ export function exportShopping(doc, cat, stock) {
 // one row per jumper: the straight distance between its holes, and how to cut it. With a catalogue, the leads of
 // the case parts follow: from their pad to the pin they go to.
 export function exportWires(doc, cat) {
-  return [
-    'net,from_x,from_y,to_x,to_y,span_mm,cut_mm,colour',
+  const paths = cat ? wirePaths(doc, cat) : [];
+  const rows = [
     ...doc.routes.wires.map((w, i) => {
-      const { cut, colour } = cutOf(doc, w, cat && wirePaths(doc, cat)[i]);
-      return [csv(w.net), ...w.a, ...w.b, span(w.a, w.b).toFixed(1), cut, colour.name].join(',');
+      const { cut, colour, awg } = cutOf(doc, w, paths[i]);
+      return [[csv(w.net), ...w.a, ...w.b, span(w.a, w.b).toFixed(1), cut, colour.name], awg];
     }),
-    ...(cat ? leadList(doc, cat) : []).map(l =>
-      [csv(l.net), ...l.pad, csv(`${l.ref}.${l.pin}`), '', l.length, l.cut, l.colour.name].join(','),
-    ),
+    ...(cat ? leadList(doc, cat) : []).map(l => [
+      [csv(l.net), ...l.pad, csv(`${l.ref}.${l.pin}`), '', l.length, l.cut, l.colour.name],
+      l.awg,
+    ]),
+  ];
+  // the thickness gets a column only when one was given
+  const awg = rows.some(([, g]) => g);
+  return [
+    `net,from_x,from_y,to_x,to_y,span_mm,cut_mm,colour${awg ? ',awg' : ''}`,
+    ...rows.map(([cells, g]) => [...cells, ...(awg ? [g || ''] : [])].join(',')),
   ].join('\n');
 }
 // the Checks tab as plain text, to keep or send with a question

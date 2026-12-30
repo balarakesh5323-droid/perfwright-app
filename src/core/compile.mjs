@@ -1,4 +1,5 @@
 // Turns an Arduino sketch into code for the machine in arduino.mjs. Numbers have the sizes they have on an Arduino Nano: int is 16 bits.
+import { lineText, placeOf } from './sources.mjs';
 import {
   Parser,
   preprocess,
@@ -165,33 +166,42 @@ const near = (name, names) => {
 };
 
 // Returns { ops, a, b, ... } for new Sketch(). Throws SketchError with a line number.
-export function compile(source) {
+export function compile(source, files = {}) {
   warnings.length = 0;
+  const textOf = n => {
+    const at = placeOf(n, files);
+    return (at.file ? files[at.file] : source)?.split('\n')[at.line - 1];
+  };
   try {
-    return new Compiler(source).run();
+    return new Compiler(source, files).run();
   } catch (e) {
-    const why =
-      e instanceof SketchError && warnings.find(w => w.define && source.split('\n')[e.line - 1]?.includes(w.define));
+    const why = e instanceof SketchError && warnings.find(w => w.define && textOf(e.line)?.includes(w.define));
     if (why) throw new SketchError(why.text, why.line);
     throw e;
   }
 }
 
 class Compiler {
-  constructor(source) {
-    if (source.length > 200000) throw new SketchError('This sketch is too long for the simulator.', 1);
+  constructor(source, files = {}) {
+    this.files = files;
+    if (Object.values(files).reduce((n, text) => n + text.length, source.length) > 200000)
+      throw new SketchError('This sketch is too long for the simulator.', 1);
     const now = new Date(),
-      pre = preprocess(source, {
-        ...DRIVER_MACROS,
-        ARDUINO: '10819',
-        __AVR__: '1',
-        __AVR_ATmega328P__: '1',
-        ARDUINO_AVR_NANO: '1',
-        ARDUINO_ARCH_AVR: '1',
-        F_CPU: '16000000L',
-        __DATE__: `"${now.toLocaleString('en-US', { month: 'short' })} ${String(now.getDate()).padStart(2)} ${now.getFullYear()}"`,
-        __TIME__: `"${now.toTimeString().slice(0, 8)}"`,
-      });
+      pre = preprocess(
+        source,
+        {
+          ...DRIVER_MACROS,
+          ARDUINO: '10819',
+          __AVR__: '1',
+          __AVR_ATmega328P__: '1',
+          ARDUINO_AVR_NANO: '1',
+          ARDUINO_ARCH_AVR: '1',
+          F_CPU: '16000000L',
+          __DATE__: `"${now.toLocaleString('en-US', { month: 'short' })} ${String(now.getDate()).padStart(2)} ${now.getFullYear()}"`,
+          __TIME__: `"${now.toTimeString().slice(0, 8)}"`,
+        },
+        files,
+      );
     this.types = new Map([['String', STR], ...pre.includes.flatMap(i => LIBRARY[i.file]).map(c => [c, obj(c)])]);
     this.includes = pre.includes.map(i => i.file);
     const drivers = driverText(this.includes);
@@ -401,7 +411,8 @@ class Compiler {
           f.params.every((p, i) => sayType(p.ty) === sayType(node.params[i].ty)),
       );
     if (same) {
-      if (same.node.body && node.body) fail(`${node.name}() is written twice, also in line ${same.node.line}.`, node);
+      if (same.node.body && node.body)
+        fail(`${node.name}() is written twice, also in ${lineText(same.node.line, this.files)}.`, node);
       node.params.forEach((p, i) => {
         p.init ||= same.params[i].init;
         if (!node.body) same.params[i].init ||= p.init;

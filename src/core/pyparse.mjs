@@ -60,7 +60,7 @@ const unescape = (body, line) =>
   });
 
 // tokens for the parser: without spaces and comments, with the start and end of each block
-function tokens(text) {
+function tokens(text, base = 0) {
   const out = [],
     indents = [0],
     open = [];
@@ -68,7 +68,7 @@ function tokens(text) {
     first = true,
     indent = 0;
   const push = (t, v, line) => out.push({ t, v, line });
-  const pieces = scanPython(text);
+  const pieces = scanPython(text).map(p => ({ ...p, line: p.line + base }));
   for (const { t, v, line } of pieces) {
     if (t === 'nl') {
       if (!first && !depth) push('nl', '\n', line);
@@ -112,7 +112,7 @@ function tokens(text) {
     push(t, v, line);
   }
   if (open.length) throw new PySyntax(`The bracket ${open.at(-1)[0]} is never closed.`, open.at(-1)[1]);
-  const line = pieces.at(-1)?.line ?? 1;
+  const line = pieces.at(-1)?.line ?? base + 1;
   if (!first) push('nl', '\n', line);
   while (indents.length > 1) {
     indents.pop();
@@ -126,8 +126,8 @@ const BINARY = [[/^\|$/], [/^\^$/], [/^&$/], [/^(<<|>>)$/], [/^[-+]$/], [/^(\*|\
 const COMPARE = /^(<|>|==|>=|<=|!=)$/;
 
 // Returns a list of statements. Every node has k (its kind) and line.
-export function parsePython(text) {
-  let list = tokens(text),
+export function parsePython(text, base = 0) {
+  let list = tokens(text, base),
     at = 0;
   const peek = () => list[at],
     next = () => list[at++],

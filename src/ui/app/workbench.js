@@ -2,11 +2,15 @@
 
 let focused = false;
 
+// the simple layout puts these away over their own settings, which keep what they were
+const SIMPLE_HIDES = ['activity', 'steps', 'statusbar', 'zoombar'];
+const shows = id => pref(id) && !(pref('simple') && SIMPLE_HIDES.includes(id));
+
 // puts the settings on the page; the stylesheet does the rest
 function applyPrefs() {
   const body = document.body;
   for (const id of ['activity', 'library', 'panel', 'toolbar', 'steps', 'statusbar', 'zoombar'])
-    body.classList.toggle('no-' + id, !pref(id));
+    body.classList.toggle('no-' + id, !shows(id));
   for (const b of $('tabs').querySelectorAll('[data-t]')) b.classList.toggle('off', !pref('tab.' + b.dataset.t));
   body.classList.toggle('swap', pref('swap'));
   body.classList.toggle('focus', focused);

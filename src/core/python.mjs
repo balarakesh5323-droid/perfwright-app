@@ -1,5 +1,6 @@
 // Runs a Python program on the simulated board: MicroPython on a Pico, ordinary Python on the larger Raspberry Pi models.
 import { standsVolts } from './boards.mjs';
+import { lineBase, placeOf } from './sources.mjs';
 import { builtinsFor } from './pybuiltins.mjs';
 import { compilePython } from './pycompile.mjs';
 import { Files, os, select, streams } from './pyfiles.mjs';
@@ -17,16 +18,24 @@ const PULL_UP = 1,
   PULL_DOWN = 2;
 
 // Reads a program. Returns what Python runs; throws an error with a line when it cannot be read.
-export function readPython(source, language) {
-  compilePython({ round: x => x, builtins: new Map() }, source); // finds what is wrong before it starts
-  return { source, language, warnings: [] };
+export const builtIntoBoard = name => !!(BOARD[name] || SYSTEM[name]);
+export function readPython(source, language, files = {}) {
+  const vm = { round: x => x, builtins: new Map() };
+  compilePython(vm, source); // finds what is wrong before it starts
+  for (const [name, text] of Object.entries(files))
+    if (name.endsWith('.py')) compilePython(vm, text, true, lineBase(files, name));
+  return { source, files, language, warnings: [] };
 }
 
 export class Python extends Interpreter {
   constructor(program, sim, wiring, onSerial = () => {}) {
     const micro = program.language !== 'python',
       // a Pico stops at GPIO 29, the biggest ESP32 at 54
-      names = [...Array.from({ length: wiring.board?.esp ? 55 : 30 }, (_, i) => 'GP' + i), 'LED'];
+      names = [
+        ...Array.from({ length: wiring.board?.esp ? 55 : 30 }, (_, i) => 'GP' + i),
+        'LED',
+        ...(wiring.board?.analog?.includes('A0') ? ['A0'] : []),
+      ];
     super(sim, wiring, names, onSerial);
     this.program = program;
     this.micro = micro; // the wording and the limits of MicroPython
@@ -38,8 +47,8 @@ export class Python extends Interpreter {
     this.latch = new Uint8Array(names.length); // what was last written to a pin, whether it is an output or not
     this.began = (wiring.now || Date.now)();
     this.files = micro
-      ? new Files({ 'main.py': program.source })
-      : new Files({ 'main.py': program.source }, '/home/pi', ['/home', '/home/pi', '/tmp']); // they outlast a reset
+      ? new Files({ ...program.files, 'main.py': program.source })
+      : new Files({ ...program.files, 'main.py': program.source }, '/home/pi', ['/home', '/home/pi', '/tmp']); // they outlast a reset
     this.boot();
   }
   // from the first line, as after power comes
@@ -250,12 +259,16 @@ export class Python extends Interpreter {
   // the lines that led to an error, the innermost last
   *trace(value) {
     const { line, trail } = value.at ?? { line: this.line, trail: [] },
-      source = this.program.source.split('\n'),
-      steps = [...trail.map(f => f.line), line].map(
-        (n, i) =>
-          `  File "${this.micro ? '<stdin>' : '/home/pi/main.py'}", line ${n}, in ${trail[i - 1]?.fn.name ?? '<module>'}\n` +
-          (this.micro ? '' : `    ${source[n - 1]?.trim()}\n`),
-      );
+      { files = {}, source } = this.program,
+      steps = [...trail.map(f => f.line), line].map((n, i) => {
+        const at = placeOf(n, files),
+          name = at.file ?? 'main.py',
+          path = this.micro ? (at.file ?? '<stdin>') : `/home/pi/${name}`;
+        return (
+          `  File "${path}", line ${at.line}, in ${trail[i - 1]?.fn.name ?? '<module>'}\n` +
+          (this.micro ? '' : `    ${(at.file ? files[at.file] : source).split('\n')[at.line - 1]?.trim()}\n`)
+        );
+      });
     // one that calls itself says so once
     const short = steps.filter((step, i) => step !== steps[i - 1] || step !== steps[i - 2] || step !== steps[i - 3]),
       left = steps.length - short.length;
@@ -301,6 +314,27 @@ export class Python extends Interpreter {
       (SYSTEM[name.slice(1)] || MODULES[name.slice(1)] || LIBRARIES[name.slice(1)])
         ? name.slice(1)
         : name;
+    // a file of the program comes before a library of the same name, but not before what is built into the board
+    const file = `${plain}.py`,
+      mine = this.program.files?.[file];
+    if (mine !== undefined && !builtIntoBoard(plain)) {
+      if (this.modules.has(plain)) return this.modules.get(plain);
+      const globals = new Map([['__name__', plain]]),
+        module = new Module(plain, globals);
+      this.modules.set(plain, module);
+      try {
+        yield* compilePython(
+          this,
+          mine,
+          true,
+          lineBase(this.program.files, file),
+        )({ vars: globals, globals, up: null });
+      } catch (e) {
+        this.modules.delete(plain); // a later import runs it again
+        throw e;
+      }
+      return module;
+    }
     const make =
       BOARD[plain] && (this.micro || inside)
         ? BOARD[plain]
@@ -398,6 +432,6 @@ const RESTART = Symbol('restart'),
   }),
   SHORT = 16000, // 1 ms
   TURN = 16000,
-  BOARD = { machine, framebuf },
+  BOARD = { __proto__: null, machine, framebuf },
   // modules that need the files or the keyboard
-  SYSTEM = { re, os, 'os.path': os.path, select, sys: vm => ({ ...MODULES.sys(vm), ...streams(vm) }) };
+  SYSTEM = { __proto__: null, re, os, 'os.path': os.path, select, sys: vm => ({ ...MODULES.sys(vm), ...streams(vm) }) };

@@ -109,13 +109,33 @@ const PARTS = [
   ['a transistor', /\b(transistors?)\b/, '2n3904'],
 ];
 export const PART_WORDS = PARTS.map(([say, , id]) => [say, id]);
-const COUNTS = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8 };
+const COUNTS = {
+  a: 1,
+  an: 1,
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
+  eleven: 11,
+  twelve: 12,
+};
+// a number followed by one of these is a value, as in "5 volt relay" or "3 mm LED", and so is a pin number
+const UNIT = '(?:v|volts?|mm|cm|ohms?|k|ma|hz|pins?|uf|nf|pf|watts?|w)';
+const COUNT = `(?:(?<!\\b(?:pin|gpio) )\\b(\\d{1,2}|${Object.keys(COUNTS).join('|')}) +)?(?:(?!${UNIT}\\b)[a-z]+ )??`;
+const MOST = 8; // of one part in one sentence
 
-// { boards: [id], parts: [id, once for each wanted] }
+// { boards: [id], parts: [id, once for each wanted], capped: true when more were asked for than are added }
 export function mentions(text) {
   let left = ' ' + text.toLowerCase() + ' ';
   const boards = [],
     parts = [];
+  let capped = false;
   for (const [test, id] of BOARD_WORDS) {
     const said = test.exec(left)?.[0];
     if (!said) continue;
@@ -123,13 +143,14 @@ export function mentions(text) {
     left = left.replace(said, ' ');
   }
   for (const [, test, id] of PARTS) {
-    const found = new RegExp(`(?:\\b(\\d|${Object.keys(COUNTS).join('|')}) +)?(?:[a-z]+ )??${test.source}`).exec(left);
+    const found = new RegExp(COUNT + test.source).exec(left);
     if (!found) continue;
-    const many = Math.min(8, COUNTS[found[1]] ?? (Number(found[1]) || 1));
-    parts.push(...Array(many).fill(id));
+    const asked = COUNTS[found[1]] ?? (Number(found[1]) || 1);
+    capped ||= asked > MOST;
+    parts.push(...Array(Math.min(MOST, asked)).fill(id));
     left = left.replace(test, ' ');
   }
-  return { boards, parts };
+  return capped ? { boards, parts, capped } : { boards, parts };
 }
 
 const BIGGER = [
@@ -153,7 +174,7 @@ function place(doc, cat, id) {
 
 // Returns { ok, doc, added: [sentence], failed: [name] } or { ok: false } when the text names no part.
 export function addParts(doc, text, cat) {
-  const { boards, parts } = mentions(text);
+  const { boards, parts, capped } = mentions(text);
   if (!parts.length) return { ok: false };
   let d = doc ?? newDoc(40, 30);
   const added = [],
@@ -169,5 +190,5 @@ export function addParts(doc, text, cat) {
     d = made.doc;
     added.push(`${made.ref} ${cat.get(id).name}${made.added.length ? ` (${made.added.join(', ')})` : ''}`);
   }
-  return { ok: added.length > 0, doc: d, added, failed };
+  return { ok: added.length > 0, doc: d, added, failed, capped };
 }

@@ -57,6 +57,7 @@ let tool = 'select',
   from = null,
   bends = []; // the corners of the jumper that is being drawn
 function setTool(t) {
+  if (tape) stopMeasure();
   lugFrom = null;
   if (!toolbar().some(([key]) => key === t)) return;
   leaveModes();

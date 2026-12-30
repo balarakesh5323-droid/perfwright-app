@@ -138,7 +138,8 @@ const XIAO_RP2040 = {
   keep: /^GP[012367]$/,
   code: xiao([26, 27, 28, 29, 6, 7, 0, 1, 2, 4, 3]),
 };
-// ESP8266 boards in MicroPython: GPIO numbers behind the D labels. Their one analog input is not simulated.
+// ESP8266 boards in MicroPython: GPIO numbers behind the D labels. A0 is not a GPIO, it only measures. Both boards
+// divide it down, so it takes 0 to 3.3 V.
 const esp8266 = name => ({
   ...esp(
     name,
@@ -165,6 +166,7 @@ const esp8266 = name => ({
       TX: 1,
     }),
   ),
+  analog: ['A0'],
   each: 12,
   gives: { '3V3': 300 },
   keep: /^GP(0|1|2|3|15)$/,
@@ -289,5 +291,15 @@ export function withProgram(doc, ref = '', text) {
   else delete programs[ref];
   const next = { ...doc, programs };
   if (!Object.keys(programs).length) delete next.programs;
+  return next;
+}
+// the files beside the program of a board, by name
+export const filesOf = (doc, ref) => doc.files?.[ref] ?? {};
+export function withFiles(doc, ref, mine) {
+  const files = { ...doc.files };
+  if (Object.keys(mine).length) files[ref] = mine;
+  else delete files[ref];
+  const next = { ...doc, files };
+  if (!Object.keys(files).length) delete next.files;
   return next;
 }

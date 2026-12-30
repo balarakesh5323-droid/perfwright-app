@@ -240,6 +240,7 @@ $('stage').onmousemove = ev => {
   if (!s || view === 'schematic') return;
   mouse = holeAt(s, ev);
   showHole(mouse);
+  if (tape) return measureMove(mouse);
   if (groupMove(s)) return;
   if (drag?.pad) return padMove();
   // a hand is not still: a press that moves a few pixels is a click, not a drag
@@ -309,6 +310,7 @@ $('stage').onclick = ev => {
   if (!s || drag?.d) return;
   if (view === 'schematic') return sheetClick(ev);
   selNet = null;
+  if (tape) return measureClick(holeAt(s, ev));
   if (modeOn()) {
     PANELS[tab].boardClick(ev);
     return;
@@ -383,7 +385,10 @@ $('stage').onclick = ev => {
     selRun = run.dataset.c;
     selected = null;
     multi = [];
-    return render();
+    render();
+    const [kind, i] = selRun.split(':');
+    if (kind === 'wire') wireMenu(ev, +i);
+    return;
   }
   if (ev.shiftKey && ref) {
     const now = new Set(picked().length ? picked() : selected ? [selected] : []),
@@ -452,8 +457,11 @@ $('stage').oncontextmenu = ev => {
   const part = partAt(ev);
   menuFrom = document.activeElement;
   if (part && !armed && !from && view !== 'schematic' && !modeOn()) return partMenu(ev, part.dataset.ref);
-  // with something half done the right button gives it up; otherwise it asks for the board's menu
-  if (!armed && !from && !pinA) return boardMenu(ev);
+  // with something half done the right button gives it up; otherwise it asks for the wire's or the board's menu
+  if (!armed && !from && !pinA) {
+    const wire = ev.target.closest('[data-c^="wire:"]')?.dataset.c.split(':')[1];
+    return wire === undefined || modeOn() ? boardMenu(ev) : wireMenu(ev, +wire);
+  }
   armed = null;
   pinA = null;
   from = null;

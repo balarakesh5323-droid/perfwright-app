@@ -286,3 +286,11 @@ test('a part on the case with no wires yet is not reported as off the board', as
   );
   assert.deepEqual((await call('inspect_project', { project, include: ['summary'] })).summary.errors, []);
 });
+
+test('parts added from text keep the size of an empty board', async () => {
+  const project = at('sized.json');
+  await call('create_project', { out: project, board: { cols: 30, rows: 20 } });
+  await call('edit_project', { project, ops: [{ op: 'add_parts_from_text', text: '2 led' }] });
+  const { board } = loadProject(project).doc;
+  assert.deepEqual([board.cols, board.rows], [30, 20]);
+});

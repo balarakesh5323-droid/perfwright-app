@@ -44,6 +44,7 @@ applyPrefs();
 render();
 document.fonts?.ready.then(render);
 if (!doc.parts.length) showGallery();
+if (!isShare(location.hash)) firstTour();
 openShared(); // a link to a board
 if (window.__TAURI__) {
   openPending(); // a double-clicked file

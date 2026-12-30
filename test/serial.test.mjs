@@ -287,3 +287,16 @@ test('a save that the board refuses is reported, not taken for done', async () =
 test('any byte can be written as Python bytes', () => {
   assert.equal(pythonBytes(utf("a'\\\n\r\t\0ü")), "b'a\\'\\\\\\n\\r\\x09\\x00\\xc3\\xbc'");
 });
+
+test('another file is written under its own name', async () => {
+  const port = fakePort(),
+    { link } = open(port);
+  const sent = [];
+  link.quietly = async code => (sent.push(code), '3');
+  link.exclusive = work => work();
+  assert.equal(await link.saveFile('motor.py', 'x=1'), 3);
+  assert.match(sent[0], /open\('motor\.py\.new'/);
+  assert.match(sent.at(-1), /os\.rename\('motor\.py\.new','motor\.py'\)/);
+  assert.doesNotMatch(sent.join(''), /main\.py/);
+  link.close();
+});

@@ -1,4 +1,5 @@
 // Reads project files. They are untrusted input, so only known fields and bounded values get through.
+import { pickFiles, validName } from './sources.mjs';
 import { readDims } from './dims.mjs';
 import { cleanSizes } from './measured.mjs';
 import { canReorder, isOrder } from './pinout.mjs';
@@ -8,6 +9,7 @@ import { canStand, unusedNet } from './doc.mjs';
 import { MAX_NOTES, TAG_REACH } from './notes.mjs';
 import { BREAD } from './breadboard.mjs';
 import { readEnclosure } from './enclosure.mjs';
+import { WIRE_COLOURS, WIRE_GAUGES } from './cutlist.mjs';
 
 // Project files are untrusted input: keep only known fields, bounded numbers and markup-free strings.
 export function parseProject(text, cat) {
@@ -71,8 +73,15 @@ export function parseProject(text, cat) {
     }
     d.parts.push(q);
   }
+  // a colour the app does not know is dropped
+  const colour = c => ({
+    ...(Object.hasOwn(WIRE_COLOURS, c.colour) ? { colour: c.colour } : {}),
+    ...(Object.hasOwn(WIRE_GAUGES, c.awg) ? { awg: +c.awg } : {}),
+    ...(Number.isFinite(c.amps) && c.amps > 0 && c.amps <= 1000 ? { amps: c.amps } : {}),
+  });
   for (const n of list(j.nets, 2000, 'nets').map(n => entry(n, 'nets')))
     d.nets.push({
+      ...colour(n),
       name: cleanText(n.name) || unusedNet(d.nets),
       pins: list(n.pins, 2000, 'net pins').map(x => (/^[A-Za-z]{1,6}\d{1,4}\.\d{1,3}$/.test(x) ? x : fail('pin id'))),
     });
@@ -82,6 +91,8 @@ export function parseProject(text, cat) {
   for (const w of list(j.routes?.wires ?? [], 5000, 'wires').map(w => entry(w, 'wires')))
     d.routes.wires.push({
       ...meta(w),
+      ...colour(w),
+      ...(w.locked === 'hand' || w.locked === 'routed' ? { locked: w.locked, manual: true } : {}),
       a: hole(w.a),
       b: hole(w.b),
       ...(w.via?.length ? { via: list(w.via, 200, 'wire corners').map(hole) } : {}),
@@ -159,6 +170,18 @@ export function parseProject(text, cat) {
     .slice(0, 1000);
   if (!programs.length && fits(j.sketch) && j.sketch) programs.push([brainOf(d)?.ref ?? '', j.sketch]);
   if (programs.length) d.programs = Object.fromEntries(programs);
+  const files = Object.entries(j.files && typeof j.files === 'object' ? j.files : {})
+    .filter(([ref]) => /^[A-Za-z]{1,6}\d{1,4}$/.test(ref))
+    .slice(0, 1000)
+    .map(([ref, mine]) => [
+      ref,
+      pickFiles(
+        Object.entries(mine && typeof mine === 'object' ? mine : {}),
+        (name, text) => (validName(name, 'arduino') || validName(name, 'python')) && fits(text),
+      ).files,
+    ])
+    .filter(([, mine]) => Object.keys(mine).length);
+  if (files.length) d.files = Object.fromEntries(files);
   if (j.done != null)
     d.done = list(j.done, 4000, 'build progress').map(k =>
       typeof k === 'string' && k.length <= 20000 ? k : fail('build progress'),

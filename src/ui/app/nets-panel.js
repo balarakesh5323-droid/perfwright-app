@@ -58,7 +58,7 @@ function removeNets(gone, what) {
 // every jumper and trace, also those laid by hand, and the lines of the schematic; what is connected stays
 function removeWires() {
   const next = clone(doc);
-  next.routes = { ...next.routes, traces: [], wires: [] };
+  next.routes = { ...next.routes, traces: [], wires: next.routes.wires.filter(w => w.locked) };
   if (next.sheet?.wires) next.sheet.wires = [];
   if (JSON.stringify(next) === JSON.stringify(doc)) return toast('There are no wires to remove.');
   selRun = null;

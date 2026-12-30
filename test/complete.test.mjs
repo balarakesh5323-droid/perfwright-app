@@ -107,3 +107,76 @@ test('the help is about things the simulator has', () => {
   for (const name of ARDUINO_HELP.keys())
     assert.ok(at(NANO, `void loop() {\n  ${name}|`).names.includes(name.split('.').at(-1)), name);
 });
+
+test('names from the other files of the program', () => {
+  const motor =
+      'from machine import Pin, PWM\nLIMIT = 100\n\nclass Motor:\n    def __init__(self, pin):\n        self.pwm = PWM(Pin(pin))\n\n    def run(self, speed):\n        pass\n\ndef stop(all):\n    pass\n',
+    others = { 'motor.py': motor },
+    ask = text => {
+      const r = suggest(text.replace('|', ''), text.indexOf('|'), PICO, PINS, others);
+      return { ...r, names: r.list.map(({ name }) => name) };
+    };
+  assert.deepEqual(ask('import mot|').names, ['motor']);
+  assert.deepEqual(ask('import motor\nmotor.st|').names, ['stop']);
+  assert.ok(!ask('import motor\nmotor.|').names.includes('all'));
+  assert.deepEqual(ask('from motor import Mo|').names, ['Motor']);
+  assert.deepEqual(ask('from motor import Motor\nm = Motor(2)\nm.ru|').names, ['run']);
+  // a name the other file imported for itself is followed there
+  assert.ok(ask('import motor\nm = motor.Motor(2)\nm.pwm.du|').names.includes('duty_u16'));
+  assert.deepEqual(ask('from motor import *\nLIM|').names, ['LIMIT']);
+  assert.equal(ask('import motor\nmotor.Motor(|').call.sign, '(pin)');
+  assert.equal(ask('from motor import stop\nstop(|').call.sign, '(all)');
+
+  const sketch = { 'motor.h': '#pragma once\nvoid motorRun(int speed);\n', 'unused.h': 'int motorUnused;\n' },
+    r = suggest('#include "motor.h"\nmotor', 24, NANO, PINS, sketch);
+  assert.deepEqual(
+    r.list.map(({ name }) => name),
+    ['motorRun'],
+  );
+});
+
+test('Arduino: members of a class or struct, however its braces are laid out', () => {
+  const names = type => {
+    const code = `${type}\nThing t;\nvoid setup() {\n  t.|`;
+    return at(NANO, code).names;
+  };
+  assert.deepEqual(names('class Thing { public: void go(); };'), ['go']);
+  assert.deepEqual(names('struct Thing { int rate; int min = 0; };'), ['min', 'rate']);
+  assert.deepEqual(names('typedef struct { int rate; } Thing;'), ['rate']);
+  assert.deepEqual(names('typedef struct {\n  int rate;\n} Thing;'), ['rate']);
+  assert.deepEqual(names('class Thing {\n  public:\n    int level() const { int inner = 1; return inner; }\n  };'), [
+    'level',
+  ]);
+  assert.deepEqual(names('class Thing { public: virtual void stop() const; // };\n  int left; };'), ['left', 'stop']);
+  assert.deepEqual(names('struct Thing { char name[4] = "};"; int after; };'), ['after', 'name']);
+});
+
+test('Arduino: the files and libraries after #include', () => {
+  const others = { 'motor.h': '', 'motor.cpp': '', 'sketch.ino': '', 'pins.hpp': '' },
+    ask = text => {
+      const r = suggest(text.replace('|', ''), text.indexOf('|'), NANO, PINS, others);
+      return { names: r.list.map(({ name }) => name), inserts: r.list.map(({ insert }) => insert) };
+    };
+  assert.deepEqual(ask('#include "|').names, ['motor.h', 'pins.hpp']);
+  assert.deepEqual(ask('#include "mo|').inserts, ['motor.h"']);
+  // the closing quote that is there already is not written twice
+  assert.deepEqual(ask('#include "mo|"').inserts, ['motor.h']);
+  assert.deepEqual(ask('#include "motor.h|"').names, []);
+  assert.ok(ask('#include <|').names.includes('Servo.h'));
+  assert.deepEqual(ask('#include <Ser|').inserts, ['Servo.h>']);
+  // only on an #include line of a sketch
+  assert.deepEqual(ask('Serial.print("mo|').names, []);
+  assert.deepEqual(suggest('#include "', 10, PICO, PINS, others).list, []);
+});
+
+test('a name that every object has inherited is an ordinary name', () => {
+  for (const name of ['constructor', 'toString', 'valueOf']) {
+    assert.doesNotThrow(() => at(NANO, `${name}(|`));
+    assert.doesNotThrow(() => at(NANO, `${name} a;\na.|`));
+  }
+});
+
+test('a class that names itself as its base still lists its members', () => {
+  assert.ok(at(PICO, 'class A(A):\n    def go(self):\n        self.|').names.includes('go'));
+  assert.doesNotThrow(() => at(PICO, 'class A(B):\n    pass\nclass B(A):\n    pass\nA().|'));
+});

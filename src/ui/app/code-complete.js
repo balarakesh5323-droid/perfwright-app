@@ -15,12 +15,12 @@ function openOffer(asked) {
     at = t.selectionEnd,
     board = brain();
   if (!board || t.selectionStart !== at || document.activeElement !== t) return closeOffer();
-  const { from, list, call } = MCU.suggest(t.value, at, board.id, boardPins(doc, cat, board)),
+  const { from, list, call } = MCU.suggest(t.value, at, board.id, boardPins(doc, cat, board), otherFiles()),
     word = t.value.slice(from, at),
     // one letter is too little to go by, and a name that is complete needs no list
     fits =
       asked ||
-      list[0]?.kind === 'pin' ||
+      ['pin', 'file', 'library'].includes(list[0]?.kind) ||
       t.value[from - 1] === '.' ||
       (word.length > 1 && !list.some(({ name }) => name === word));
   offer = { from, list: fits ? list : [], pick: 0, call };
@@ -57,13 +57,16 @@ function drawOffer() {
 function takeOffer(i) {
   const { from, list } = offer,
     t = $('csrc'),
-    { name } = list[i];
+    { name, insert = name } = list[i];
   t.setSelectionRange(from, t.selectionEnd);
-  typeCode(name);
+  typeCode(insert);
   closeOffer();
 }
 $('csrc').addEventListener('input', e => {
-  const one = e.inputType === 'insertText' && /^[\w.(,= ]$/.test(e.data ?? '');
+  const t = e.target,
+    // after #include a quote, a bracket or a dash belongs to the name that is offered
+    header = /(^|\n)[ \t]*#[ \t]*include[ \t]*["<][\w.-]*$/.test(t.value.slice(0, t.selectionEnd)),
+    one = e.inputType === 'insertText' && (header || /^[\w.(,= ]$/.test(e.data ?? ''));
   if (one || (offer && e.inputType === 'deleteContentBackward')) openOffer(false);
   else closeOffer();
 });

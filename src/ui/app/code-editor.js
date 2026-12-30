@@ -21,8 +21,24 @@ const sketchName = () =>
     .replace(/[^A-Za-z0-9]+/g, '_')
     .replace(/^_+|_+$/g, '')
     .slice(0, 40) || 'sketch';
+// Puts other text into the editor. The box is taken out and put back, which empties its undo history:
+// Ctrl+Z would otherwise bring the text of one file into another.
+function showText(text) {
+  const t = $('csrc');
+  if (t.value === text) return;
+  const focused = document.activeElement === t,
+    { scrollTop, scrollLeft, nextSibling, parentNode } = t;
+  t.remove();
+  t.value = text;
+  parentNode.insertBefore(t, nextSibling);
+  t.scrollTop = scrollTop;
+  t.scrollLeft = scrollLeft;
+  if (focused) t.focus({ preventScroll: true });
+}
 function setSketch(text) {
-  doc = withProgram(doc, brain()?.ref, text);
+  doc = codeFile
+    ? withFiles(doc, brain().ref, { ...codeFiles(), [codeFile]: text })
+    : withProgram(doc, brain()?.ref, text);
   clearTimeout(saveSoon);
   saveSoon = setTimeout(save, 400);
 }
@@ -48,9 +64,9 @@ function runSketch() {
         ),
         { line: 1 },
       );
-    const sketch = read(program(), languageName());
+    const sketch = read(program(), languageName(), codeFiles());
     codeWarnings = sketch.warnings;
-    code = { name: 'Your sketch', sketch, source: program(), ref: brain().ref, Run: Run(), language: languageName() };
+    code = { name: 'Your sketch', sketch, source: codeStamp(), ref: brain().ref, Run: Run(), language: languageName() };
     simOn = true;
     resetSim();
   } catch (e) {
@@ -58,7 +74,7 @@ function runSketch() {
     resetSim();
     if (e.line === undefined) throw e;
     codeError = { line: e.line, text: e.message };
-    logIt(brain().ref, `does not compile, line ${e.line}: ${e.message}`);
+    logIt(brain().ref, `does not compile, ${lineText(e.line, codeFiles())}: ${e.message}`);
   }
   render();
   if (codeError) showLine(codeError.line);
@@ -77,21 +93,23 @@ function pickBoard(ref) {
   clearTimeout(saveSoon);
   save();
   codeRef = ref;
+  openFile('');
   breaks = breaksOf(ref);
   codeError = null;
   codeWarnings = [];
-  codePainted = '';
+  codePainted = null;
   showUnit(ref);
   // a board that already runs the text it has keeps running
-  if (!code || (code.source !== undefined && code.source !== program())) return openCode(ref);
+  if (!code || (code.source !== undefined && code.source !== codeStamp())) return openCode(ref);
   resetSignals();
-  $('csrc').value = program();
+  showText(shownText());
   drawCode();
   render();
 }
 $('cboard').addEventListener('change', e => pickBoard(e.target.value));
 function openCode(ref) {
   if (typeof ref === 'string') codeRef = ref;
+  openFile('');
   breaks = breaksOf(brain()?.ref);
   if (tab !== 'sim') setTab('sim');
   codeOpen = true;
@@ -99,7 +117,7 @@ function openCode(ref) {
     const { starter, blank } = language();
     setSketch(starter().text || blank);
   }
-  $('csrc').value = program();
+  showText(program());
   drawCode();
   if (!zoomed) render();
   $('csrc').focus({ preventScroll: true });
@@ -130,8 +148,10 @@ function drawCode() {
   const { title, memory } = language();
   $('codetitle').textContent = title;
   $('csrc').setAttribute('aria-label', title);
-  if ($('csrc').value !== program()) $('csrc').value = program();
+  if (codeFile && !(codeFile in codeFiles())) codeFile = '';
+  showText(shownText());
   drawBoards();
+  drawCodeFiles();
   paintCode();
   const msgs = [
     ...(codeError ? [['bad', codeError.line, codeError.text]] : []),
@@ -142,16 +162,16 @@ function drawCode() {
   $('cmsg').innerHTML = msgs
     .map(
       ([c, l, t]) =>
-        `<button class="${c}" data-line="${l}">${ic(c === 'bad' ? 'circle-x' : 'triangle-alert')}<b>Line ${l}</b><span>${esc(t)}</span></button>`,
+        `<button class="${c}" data-line="${l}">${ic(c === 'bad' ? 'circle-x' : 'triangle-alert')}<b>${atLine(l)}</b><span>${esc(t)}</span></button>`,
     )
     .join('');
   $('cmsg').hidden = !msgs.length;
-  const stale = code?.source !== program(),
+  const stale = code?.source !== codeStamp(),
     running = !!nano?.hints && !codeError,
     halted = nano?.paused;
-  $('crun').innerHTML = ic('play') + (running && !stale ? 'Restart' : 'Run');
+  $('crun').innerHTML = ic('play') + `<span>${running && !stale ? 'Restart' : 'Run'}</span>`;
   $('crun').classList.toggle('primary', stale || !running);
-  $('cpause').innerHTML = ic(halted ? 'play' : 'pause') + (halted ? 'Continue' : 'Pause');
+  $('cpause').innerHTML = ic(halted ? 'play' : 'pause') + `<span>${halted ? 'Continue' : 'Pause'}</span>`;
   $('cpause').disabled = !running;
   $('cstep').disabled = !running;
   $('cstate').textContent = codeError
@@ -161,12 +181,13 @@ function drawCode() {
       : !halted && heldUnit()
         ? `Stopped: ${heldUnit().ref} is paused`
         : halted
-          ? `Paused at line ${nano.line}${nano.fn.name === 'main' ? '' : ` in ${nano.fn.name}()`}`
+          ? `Paused at ${lineText(nano.line, codeFiles())}${nano.fn.name === 'main' ? '' : ` in ${nano.fn.name}()`}`
           : stale
             ? 'Changed. Run it to try the new version'
             : nano.finished
               ? 'Finished. The pins stay as they are'
               : `Running${memory?.(code.sketch) ?? ''}`;
+  $('cstate').title = $('cstate').textContent; // a narrow editor cuts it short
   for (const b of $('code').querySelectorAll('[data-side]')) b.classList.toggle('on', b.dataset.side === codeSide);
   // beside the editor the variables are always on screen, so their tab is not needed
   if (codeWide() && codeSide === 'vars') codeSide = 'serial';
@@ -180,7 +201,7 @@ function drawCode() {
   paintVars(true);
 }
 let codeShown = 0,
-  codePainted = '';
+  codePainted = null;
 function paintCode() {
   const text = $('csrc').value,
     at = nano?.paused ? nano.line : 0,
@@ -194,14 +215,16 @@ function paintCode() {
     $('chl').innerHTML = language().highlight(text) + '\n';
     codePainted = text;
   }
-  $('cgut').innerHTML = Array.from(
-    { length: n },
-    (_, i) =>
-      `<span data-l="${i + 1}" class="${marks.get(i + 1) || ''}${breaks.has(i + 1) ? ' brk' : ''}${at === i + 1 ? ' at' : ''}">${i + 1}</span>`,
-  ).join('');
-  $('cline').hidden = !at && !codeError;
+  const base = shownBase();
+  $('cgut').innerHTML = Array.from({ length: n }, (_, i) => {
+    const l = base + i + 1;
+    return `<span data-l="${l}" class="${marks.get(l) || ''}${breaks.has(l) ? ' brk' : ''}${at === l ? ' at' : ''}">${i + 1}</span>`;
+  }).join('');
+  const bar = codeError?.line || at,
+    here = !!bar && placeOf(bar, codeFiles()).file === (codeFile || undefined);
+  $('cline').hidden = !here;
   $('cline').className = codeError ? 'bad' : '';
-  $('cline').style.top = ((codeError?.line || at) - 1) * lineHeight() + 8 + 'px';
+  $('cline').style.top = (placeOf(bar, codeFiles()).line - 1) * lineHeight() + 8 + 'px';
   scrollCode();
 }
 function scrollCode() {
@@ -210,7 +233,10 @@ function scrollCode() {
   $('cline').style.transform = `translateY(${-t.scrollTop}px)`;
   $('cgut').scrollTop = t.scrollTop;
 }
-function showLine(l) {
+// opens the file the line is in, and scrolls to it
+function showLine(n) {
+  const { file = '', line: l } = placeOf(n, codeFiles());
+  if (file !== codeFile) showFile(file);
   const t = $('csrc'),
     y = (l - 1) * lineHeight();
   if (y < t.scrollTop + lineHeight() || y > t.scrollTop + t.clientHeight - 2 * lineHeight())
@@ -312,11 +338,11 @@ function codeAct(k) {
   if (k === 'save') {
     if (window.__TAURI__)
       return window.__TAURI__.core
-        .invoke('save_file', { name: language().file(), text: program() })
+        .invoke('save_file', { name: codeFile || language().file(), text: shownText() })
         .catch(e => toast(String(e), true));
     const a = document.createElement('a');
-    a.download = language().file();
-    a.href = URL.createObjectURL(new Blob([program()], { type: 'text/plain' }));
+    a.download = codeFile || language().file();
+    a.href = URL.createObjectURL(new Blob([shownText()], { type: 'text/plain' }));
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
@@ -334,6 +360,7 @@ function codeAct(k) {
   if (k === 'starter') {
     const s = language().starter();
     if (s.error) return toast(s.error, true);
+    showFile('');
     typeCode(s.text, true);
     runSketch();
     return;
@@ -351,9 +378,12 @@ function typeCode(text, all) {
   edited();
 }
 function edited() {
+  deleting = '';
   setSketch($('csrc').value);
   if (codeError) codeError = null;
-  for (const b of [...breaks]) if (b > $('csrc').value.split('\n').length) breaks.delete(b);
+  const last = shownBase() + $('csrc').value.split('\n').length;
+  for (const b of [...breaks])
+    if (placeOf(b, codeFiles()).file === (codeFile || undefined) && b > last) breaks.delete(b);
   drawCode();
   clearTimeout(rerun);
   rerun = setTimeout(applyEdit, 700);
@@ -361,12 +391,13 @@ function edited() {
 // A circuit that is running takes up the new text by itself. A half-typed line does not stop it.
 let rerun = 0;
 function applyEdit() {
-  if (tab !== 'sim' || !simOn || nano?.paused || !brain() || code?.source === program()) return;
+  if (tab !== 'sim' || !simOn || nano?.paused || !brain() || code?.source === codeStamp()) return;
   try {
-    language().read(program(), languageName());
+    language().read(program(), languageName(), codeFiles());
   } catch (e) {
     if (e.line === undefined) throw e;
-    $('cstate').textContent = `Not running yet. Line ${e.line}: ${e.message}`;
+    $('cstate').textContent = `Not running yet. ${atLine(e.line)}: ${e.message}`;
+    $('cstate').title = $('cstate').textContent;
     return;
   }
   runSketch();
@@ -444,11 +475,12 @@ $('code').addEventListener('click', e => {
   }
   if (line) {
     showLine(+line);
-    const at =
-      $('csrc')
-        .value.split('\n')
-        .slice(0, line - 1)
-        .join('\n').length + (line > 1 ? 1 : 0);
+    const l = placeOf(+line, codeFiles()).line,
+      at =
+        $('csrc')
+          .value.split('\n')
+          .slice(0, l - 1)
+          .join('\n').length + (l > 1 ? 1 : 0);
     $('csrc').focus({ preventScroll: true });
     $('csrc').setSelectionRange(at, at);
   }
@@ -479,10 +511,7 @@ $('cin').addEventListener('submit', e => {
 $('inofile').onchange = async () => {
   const f = $('inofile').files[0];
   $('inofile').value = '';
-  if (f) {
-    typeCode((await f.text()).replaceAll('\r\n', '\n').slice(0, 100000), true);
-    runSketch();
-  }
+  if (f) openedFile(f.name, (await f.text()).replaceAll('\r\n', '\n').slice(0, 100000));
 };
 $('cgrip').addEventListener('pointerdown', e => {
   e.preventDefault();

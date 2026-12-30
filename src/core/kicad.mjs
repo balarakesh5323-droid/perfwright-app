@@ -1,6 +1,6 @@
 // Reads a KiCad netlist (Schematic Editor: File > Export > Netlist) and lays it out on perfboard.
 import { arrange, MOST_PARTS } from './arrange.mjs';
-import { allPins, keepManual, newDoc, nextRef, unusedNet, withRoutes } from './doc.mjs';
+import { allPins, keepManual, lookOf, newDoc, nextRef, unusedNet, withRoutes } from './doc.mjs';
 import { relabel } from './copper.mjs';
 import { canGrow, resized } from './mounts.mjs';
 import { route } from './route.mjs';
@@ -362,6 +362,12 @@ export function updateFromKicad(before, source, cat) {
     extra = extras.map(p => p.ref),
     isExtra = pin => extra.includes(pin.split('.')[0]),
     nets = d.nets;
+  // the netlist knows nothing of wire colours and thickness, so they stay with the pins
+  for (const n of nets) {
+    const same = old.nets.filter(o => o.pins.some(pin => n.pins.includes(pin)));
+    const from = same.find(o => o.name === n.name) ?? same[0];
+    if (from) Object.assign(n, lookOf(from));
+  }
   // connections made by hand to those extra parts carry over to the net they belonged to
   for (const n of old.nets) {
     const own = n.pins.filter(isExtra);

@@ -4,7 +4,8 @@ import { netMap } from '../core/doc.mjs';
 import { parseValue } from '../core/names.mjs';
 import { simNetlist } from '../core/sim.mjs';
 import { measure } from '../core/measure.mjs';
-import { brainsOf, boardOf, programOf, speaks } from '../core/boards.mjs';
+import { brainsOf, boardOf, filesOf, programOf, speaks } from '../core/boards.mjs';
+import { lineText } from '../core/sources.mjs';
 import { compile, Sketch, Python, Nano, readHex, readPython, runTogether, linkSerial, linkI2c } from '../core/mcu.mjs';
 import { Signals, spiWires } from '../core/signals.mjs';
 import { compareOutput } from '../core/compare.mjs';
@@ -64,10 +65,11 @@ export async function simulate(
     const { language } = boardOf(part.id);
     if (!speaks(part.id, source)) throw new Error(`The program of ${part.ref} is not ${language} code.`);
     try {
-      const sketch = language === 'arduino' ? compile(source) : readPython(source, language);
+      const files = filesOf(doc, part.ref),
+        sketch = language === 'arduino' ? compile(source, files) : readPython(source, language, files);
       run.push({ ref: part.ref, sketch, Run: language === 'arduino' ? Sketch : Python });
     } catch (e) {
-      throw new Error(`${part.ref} does not compile, line ${e.line}: ${e.message}`);
+      throw new Error(`${part.ref} does not compile, ${lineText(e.line, filesOf(doc, part.ref))}: ${e.message}`);
     }
   }
   const state = { ...inputs },
@@ -189,7 +191,7 @@ export async function simulate(
       else for (let i = 0; i < 10; i++) sim.step(step / 10);
     } catch (e) {
       const who = e.board?.ref ?? boards[0]?.ref;
-      throw new Error(e.line ? `${who} stopped in line ${e.line}: ${e.message}` : e.message);
+      throw new Error(e.line ? `${who} stopped in ${lineText(e.line, filesOf(doc, who))}: ${e.message}` : e.message);
     }
     if (!(k % every)) {
       const v = volts();

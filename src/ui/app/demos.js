@@ -1,17 +1,28 @@
 // Demo boards, the gallery, and building a circuit from a sentence.
 
-function integrate(t) {
-  const made = plainly(() => addParts(doc.parts.length ? doc : null, t, cat));
+function integrate(t, warning = '') {
+  // the open board is kept even when it is empty, since its kind and size were chosen; it grows only if it has to
+  const made = plainly(() => addParts(doc, t, cat));
   if (!made.ok)
     return showResult('wand-sparkles', 'Added to your design', note('error', 'No free space for these parts.'));
+  $('gallery').hidden = true; // on an empty board it would cover what was just added
   commit(made.doc);
   showResult(
     'wand-sparkles',
     'Added to your design',
-    made.added.map(a => note('ok', esc(a))).join('') +
+    warning +
+      (made.capped ? note('warning', 'At most 8 of one part are added at a time.') : '') +
+      made.added.map(a => note('ok', esc(a))).join('') +
       (made.failed.length ? note('warning', `No room for: ${esc(made.failed.join(', '))}`) : '') +
       note('info', 'Undo takes it all back. Code you have written was not changed.'),
   );
+}
+// parts added to a design are wired to what is there, so a supply named in the sentence is pointed out
+function askedSupply(t) {
+  const v = +/\b(?:from|on)\s*(\d+(?:\.\d+)?)\s*v\b/i.exec(t)?.[1];
+  return v && v !== 5 && v !== 3.3
+    ? note('warning', `You asked for ${v} V. Check which supply the new parts are wired to.`)
+    : '';
 }
 function genText(t) {
   if (!t.trim()) return;
@@ -21,10 +32,16 @@ function genText(t) {
     circuit = circuitAsked(t);
   // one part "with" a board, named in full, is a design of its own, unless the sentence says to add it
   const own = !/^\s*(add|also|plus|and)\b/i.test(t) && wanted.parts.length < 2 && plainly(() => withBoard(t, cat));
-  if (!circuit && !own && wanted.parts.length && (doc.parts.length || wanted.parts.length > 1)) return integrate(t);
+  if (!circuit && !own && wanted.parts.length && (doc.parts.length || wanted.parts.length > 1)) {
+    // "LED from 0 V" says what supply it wants, so it is refused here too and not wired to another
+    const no = /\b(from|on)\s*-?\d|\d\s*ma\b/i.test(t) && plainly(() => generate(t, cat));
+    return no?.refused
+      ? showResult('wand-sparkles', 'Text to circuit', note('error', esc(no.error)))
+      : integrate(t, askedSupply(t));
+  }
   const g = plainly(() => withBoard(t, cat) || generate(t, cat));
   // parts the board shortcut does not know by these words are placed like any others
-  if (!g.ok && wanted.parts.length) return integrate(t);
+  if (!g.ok && !g.refused && wanted.parts.length) return integrate(t);
   if (!g.ok) {
     showResult('wand-sparkles', 'Text to circuit', note('error', esc(g.error)));
     return;

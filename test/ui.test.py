@@ -4,7 +4,20 @@ import zipfile, pathlib
 
 # Headless Chrome check: page loads with zero console errors; demos, generate, route, place-by-click and pin-connect work.
 import sys, json, subprocess
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, Browser, BrowserContext
+
+# every page here has seen the first-run tour, so its card is out of the way; test/ui/tour.py asks for it
+SEEN_TOUR = "window.__seenTour = true"
+for owner in (Browser, BrowserContext):
+    for name in ("new_page", "new_context"):
+        if hasattr(owner, name):
+
+            def seen(self, *a, _make=getattr(owner, name), **k):
+                made = _make(self, *a, **k)
+                made.add_init_script(SEEN_TOUR)
+                return made
+
+            setattr(owner, name, seen)
 
 errs = []
 ok = []
@@ -2113,6 +2126,22 @@ with sync_playwright() as p:
     )
     button("stop").click()
     check("Stop sends Ctrl+C", at_bench.evaluate("fakeBoard.sent()").endswith("\x03"))
+    at_bench.click("#cfiles [data-fileact=new]")
+    at_bench.fill("#cfiles input", "motor.py")
+    at_bench.press("#cfiles input", "Enter")
+    check(
+        "with more files the note says Run writes them",
+        "Run writes your other .py files" in at_bench.inner_text("#bnote"),
+        at_bench.inner_text("#bnote"),
+    )
+    before = at_bench.evaluate("fakeBoard.sent().length")
+    button("run").click()
+    check(
+        "and Run names them and waits for a second click",
+        "motor.py" in at_bench.inner_text("#bstatus") and at_bench.evaluate("fakeBoard.sent().length") == before,
+        at_bench.inner_text("#bstatus"),
+    )
+    at_bench.screenshot(path=str(root / "dist" / "bench-files.png"))
     at_bench.evaluate("fakeBoard.unplug()")
     at_bench.wait_for_function("document.querySelector('#bstatus').textContent.includes('disconnected')")
     check("unplugging is said, and Connect is offered again", button("connect").inner_text().strip() == "Connect")

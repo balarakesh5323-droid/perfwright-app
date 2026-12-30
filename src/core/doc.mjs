@@ -143,6 +143,12 @@ export const unusedNet = nets => {
   while (nets.some(n => n.name === 'N' + i)) i++;
   return 'N' + i;
 };
+// how the wires of a net look and what they carry; a net that takes in another one keeps what it does not say itself
+export const lookOf = ({ colour, awg, amps }) => ({
+  ...(colour ? { colour } : {}),
+  ...(awg ? { awg } : {}),
+  ...(amps ? { amps } : {}),
+});
 export function connect(doc, a, b) {
   const d = clone(doc);
   const na = d.nets.find(n => n.pins.includes(a)),
@@ -150,6 +156,7 @@ export function connect(doc, a, b) {
   if (na && nb) {
     if (na === nb) return d;
     na.pins.push(...nb.pins);
+    Object.assign(na, { ...lookOf(nb), ...lookOf(na) });
     d.nets.splice(d.nets.indexOf(nb), 1);
   } else if (na) na.pins.push(b);
   else if (nb) nb.pins.push(a);
@@ -165,6 +172,7 @@ export function renameNet(doc, from, to) {
   const other = d.nets.find(q => q.name === name);
   if (other) {
     other.pins.push(...n.pins);
+    Object.assign(other, { ...lookOf(n), ...lookOf(other) });
     d.nets.splice(d.nets.indexOf(n), 1);
   } else n.name = name;
   for (const c of [...d.routes.traces, ...d.routes.wires]) if (c.net === from) c.net = name;

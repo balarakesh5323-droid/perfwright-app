@@ -3,7 +3,7 @@ import { wirePaths } from './wirepath.mjs';
 import { dimsOf } from './dims.mjs';
 import { segments } from './copper.mjs';
 import { BREAD, RAILS, breadStrips, rowName } from './breadboard.mjs';
-import { leadList, wireColour } from './cutlist.mjs';
+import { WIRE_COLOURS, chosenColour, leadList, wireColour } from './cutlist.mjs';
 import { PITCH, bodyRect, netMap, pinHoles, partDef } from './doc.mjs';
 import { MOUNT, mountsOf } from './mounts.mjs';
 import { artBody } from './art.mjs';
@@ -181,7 +181,7 @@ export function svg(
     doc.routes.wires.forEach((w, i) => {
       const l = `points="${lie[i]}" fill="none" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"`;
       o.push(
-        `<polyline ${l} stroke="#000" stroke-opacity=".4" stroke-width="${cell * 0.3}"/><polyline ${l} stroke="${bread ? wireColour(doc, w.net).hex : colour(w.net)}" stroke-width="${cell * 0.19}"/>`,
+        `<polyline ${l} stroke="#000" stroke-opacity=".4" stroke-width="${cell * 0.3}"/><polyline ${l} stroke="${bread ? wireColour(doc, w.net, w).hex : (WIRE_COLOURS[chosenColour(doc, w)] ?? colour(w.net))}" stroke-width="${cell * 0.19}"/>`,
       );
     });
   };

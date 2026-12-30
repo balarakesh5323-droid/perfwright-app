@@ -233,9 +233,10 @@ const MICRO = {
     each: [`if ${r.name}.value() == ${r.low ? 0 : 1}:`, `    print('${r.ref} is closed')`],
   }),
   in: r => ({ need: ['Pin'], make: `Pin(${r.pin}, Pin.IN)`, each: [`print('${r.ref}', ${r.name}.value())`] }),
+  // A0 of an ESP8266 is a channel of the converter, not a pin
   analog: r => ({
-    need: ['Pin', 'ADC'],
-    make: `ADC(Pin(${r.pin}))`,
+    need: r.pin === 'A0' ? ['ADC'] : ['Pin', 'ADC'],
+    make: r.pin === 'A0' ? 'ADC(0)' : `ADC(Pin(${r.pin}))`,
     each: [`print('${r.label || r.ref}', ${r.name}.read_u16())  # 0 to 65535`],
   }),
   tone: r => ({
@@ -560,6 +561,7 @@ export function exportPython(doc, cat, title = 'board', ref) {
     isPico = language === 'micropython',
     say = isPico ? MICRO : FULL;
   const { nm, used, roles, all, onBus, sonar, chips } = rolesOf(doc, cat, board, name => {
+    if (name === 'A0' && analog.includes(name)) return { code: name, measures: true };
     const pin = /^GP(\d+)$/.exec(codeName(board.id, name));
     return pin && { code: pin[1], measures: analog.includes(name) };
   });
@@ -609,7 +611,7 @@ export function exportPython(doc, cat, title = 'board', ref) {
   }
   for (const r of roles) {
     if (r.kind === 'i2c' || inPairs.has(r.name) || r.refs?.some(ref => taken.has(ref))) continue;
-    const piece = say[r.kind]?.(r);
+    const piece = r.pin === 'A0' && r.kind !== 'analog' ? null : say[r.kind]?.(r); // A0 only measures
     if (piece)
       pieces.push({ ...piece, setup: [`${r.name} = ${piece.make}  # ${r.note}`, ...(piece.setup || [])], ref: r.ref });
     else pieces.push({ setup: [`# GPIO ${r.pin}: ${r.note}`] });

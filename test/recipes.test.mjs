@@ -110,3 +110,50 @@ test('LEDs in a row: one resistor is enough, none is reported', () => {
   doc.nets = doc.nets.filter(n => n !== first);
   assert.ok(erc(doc, cat).some(x => x.code === 'led-without-resistor'));
 });
+
+test('impossible values are refused with the reason', () => {
+  for (const [text, reason] of [
+    ['555 blinker 0 Hz', /above 0 and up to/],
+    ['555 blinker 1e12 Hz', /up to 100 kHz/],
+    ['low pass 1 MHz', /to 100 kHz/],
+    ['RC filter -5 Hz', /from 0.2 Hz/],
+    ['low pass 0 Hz', /from 0.2 Hz/],
+    ['high pass 0 kHz', /from 0.2 Hz/],
+    ['LED from 0 V 10 mA', /too low/],
+    ['LED from 1.5 V', /too low/],
+    ['LED from 5 V 0 mA', /not 0 mA/],
+    ['LED from 1000000 V 10 mA', /too high/],
+    ['6 white LEDs on 12 V 0 mA', /not 0 mA/],
+    ['divider 5 to 0', /only lowers/],
+    ['divider 5 to 12', /only lowers/],
+    ['divider 0 to 3.3', /supply above 0 V/],
+  ]) {
+    const made = generate(text, cat);
+    assert.equal(made.ok, false, text);
+    // the page shows the reason, not parts in place of the circuit
+    assert.equal(made.refused, true, text);
+    assert.match(made.error, reason, text);
+  }
+});
+
+test('ordinary values still build', () => {
+  for (const text of [
+    '555 blinker 2 Hz',
+    'LED from 5 V 10 mA',
+    '6 white LEDs on 12 V',
+    'divider 5 to 3.3',
+    'low pass 1 kHz',
+  ])
+    assert.ok(generate(text, cat).ok, text);
+});
+
+test('the 555 reads kHz and lands near it', () => {
+  for (const [text, hz] of [
+    ['555 blinker 1 kHz', 1000],
+    ['555 blinker 20 kHz', 20000],
+    ['555 blinker 2 Hz', 2],
+  ]) {
+    const built = +/built ([\d.]+) Hz/.exec(generate(text, cat).notes[0])[1];
+    assert.ok(Math.abs(built - hz) / hz < 0.1, `${text}: ${built}`);
+  }
+});

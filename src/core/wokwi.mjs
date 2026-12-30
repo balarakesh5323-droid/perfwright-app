@@ -1,7 +1,8 @@
 // Reads a Wokwi project (diagram.json, with its sketch) and lays it out on perfboard.
 // Pin names are those of the open source @wokwi/elements package and docs.wokwi.com.
+import { pickFiles, validName } from './sources.mjs';
 import { arrange, MOST_PARTS } from './arrange.mjs';
-import { brainOf, speaks } from './boards.mjs';
+import { boardOf, brainOf, speaks } from './boards.mjs';
 import { newDoc, nextRef } from './doc.mjs';
 import { fmtOhm } from './names.mjs';
 import { cleanText } from './util.mjs';
@@ -147,7 +148,7 @@ function nameOf(pins, taken) {
 }
 
 // Returns { doc, notes, skipped: [{ what, why }], failed: [net] }, the same as importKicad
-export function importWokwi(text, cat, sketch = '') {
+export function importWokwi(text, cat, sketch = '', others = []) {
   let diagram;
   try {
     diagram = JSON.parse(text);
@@ -212,6 +213,14 @@ export function importWokwi(text, cat, sketch = '') {
   if (brain && speaks(brain.id, sketch))
     laid.programs = { [brain.ref]: sketch.replaceAll('\r\n', '\n').slice(0, 100000) };
   else if (brain) notes.push(`The code of this project is not one that ${brain.ref} can run here, so it stays behind.`);
+  if (laid.programs) {
+    const { files, left } = pickFiles(
+      others.map(([name, code]) => [name.replace(/^.*\//, ''), code.replaceAll('\r\n', '\n')]),
+      (name, code) => validName(name, boardOf(brain.id).language) && code.length <= 100000,
+    );
+    if (Object.keys(files).length) laid.files = { [brain.ref]: files };
+    if (left.length) notes.push(`These files of the program were left out: ${left.join(', ')}.`);
+  }
   return { doc: laid, notes, skipped, failed };
 }
 export const WOKWI_TYPES = PARTS;

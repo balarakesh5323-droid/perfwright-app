@@ -64,6 +64,7 @@ function commands(q) {
         }))
       : []),
     { group: 'Board', title: 'Route board', icon: 'route', run: clickOn('route') },
+    { group: 'Board', title: 'Measure a distance', icon: 'ruler', run: startMeasure },
     ...[
       ['perf', doc.board.bread ? 'Move to perfboard' : 'Change to perfboard'],
       ['strip', doc.board.bread ? 'Move to stripboard' : 'Change to stripboard'],

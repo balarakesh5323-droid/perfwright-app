@@ -151,7 +151,7 @@ function openSchematic(files, name) {
   openDesign(read, name || read.root.replace(/^.*\/|\.kicad_sch$/g, '') || 'KiCad import');
 }
 // sketch: the code that came along with a Wokwi diagram
-function openText(text, name, sketch, link) {
+function openText(text, name, sketch, link, others) {
   try {
     if (isBackup(text)) restoreBackup(text);
     else if (isKicad(text)) openDesign(text, name);
@@ -159,7 +159,7 @@ function openText(text, name, sketch, link) {
     else if (isWokwi(text))
       showImport(
         'Wokwi',
-        plainly(() => importWokwi(text, cat, sketch)),
+        plainly(() => importWokwi(text, cat, sketch, others)),
         name || 'Wokwi import',
         'Add these by hand, or describe them under Yours.',
       );
@@ -189,7 +189,7 @@ async function openFiles(files, link) {
         for (const [name, text] of await readZip(
           bytes,
           inside =>
-            /\.(json|perfwright|ino|py|kicad_sch|sch)$/i.test(inside) &&
+            /\.(json|perfwright|ino|py|h|hpp|c|cpp|kicad_sch|sch)$/i.test(inside) &&
             !/(^|\/)(__MACOSX|_autosave-|\._)/.test(inside),
         ))
           texts.set(name, text);
@@ -202,7 +202,8 @@ async function openFiles(files, link) {
         sheets.size === 1 ? [...sheets.keys()][0].replace(/^.*\/|\.(kicad_)?sch$/gi, '') : '',
       );
     const names = [...texts.keys()],
-      sketch = texts.get(names.find(name => /\.ino$|(^|\/)main\.py$/i.test(name))),
+      program = names.find(name => /\.ino$|(^|\/)main\.py$/i.test(name)),
+      sketch = texts.get(program),
       main =
         names.find(name => /diagram\.json$/i.test(name)) || names.find(name => /\.(perfwright|json|net)$/i.test(name));
     if (!main)
@@ -213,6 +214,7 @@ async function openFiles(files, link) {
       title.replace(/^diagram\.json$|(\.perfwright)?\.(perfwright|json|net|zip)$/i, ''),
       sketch,
       link,
+      [...texts].filter(([name]) => name !== program && PROGRAM_FILE.test(name)),
     );
   } catch (e) {
     importFailed(e, files[0]?.name);

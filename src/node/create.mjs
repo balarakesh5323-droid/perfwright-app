@@ -11,6 +11,7 @@ import { isKicad, importKicad, updateFromKicad } from '../core/kicad.mjs';
 import { isSchematic, isOldSchematic, readSchematic } from '../core/kicadsch.mjs';
 import { isWokwi, importWokwi } from '../core/wokwi.mjs';
 import { isZip, readZip } from '../core/zip.mjs';
+import { PROGRAM_FILE } from '../core/sources.mjs';
 import { isShare, readShare } from '../core/share.mjs';
 import { useParts } from '../core/measured.mjs';
 import { catalog, loadProject, parseProjectText } from './project.mjs';
@@ -116,13 +117,17 @@ export async function importFrom({ from, sketch, update, name }) {
   if (isZip(bytes))
     for (const [file, text] of await readZip(
       bytes,
-      inside => /\.(json|net|ino|py|kicad_sch|sch)$/i.test(inside) && !/(^|\/)(__MACOSX|_autosave-|\._)/.test(inside),
+      inside =>
+        /\.(json|net|ino|py|h|hpp|c|cpp|kicad_sch|sch)$/i.test(inside) &&
+        !/(^|\/)(__MACOSX|_autosave-|\._)/.test(inside),
     ))
       texts.set(file, text);
   else texts.set(from, bytes.toString('utf8'));
   const names = [...texts.keys()],
     sheets = new Map([...texts].filter(([file, text]) => /\.(kicad_)?sch$/i.test(file) || isSchematic(text)));
-  let source, code;
+  let source,
+    code,
+    others = [];
   if (sheets.size) {
     if ([...sheets.values()].some(isOldSchematic))
       throw new Error('This schematic is from KiCad 5 or older. Open and save it in KiCad 6 or newer first.');
@@ -134,7 +139,9 @@ export async function importFrom({ from, sketch, update, name }) {
         : names.find(n => /diagram\.json$/i.test(n)) || names.find(n => /\.(perfwright|json|net)$/i.test(n));
     source = texts.get(main);
     if (source === undefined) throw new Error('There is no project in this file.');
-    code = texts.get(names.find(n => /\.ino$|(^|\/)main\.py$/i.test(n)));
+    const program = names.find(n => /\.ino$|(^|\/)main\.py$/i.test(n));
+    code = texts.get(program);
+    others = [...texts].filter(([n]) => n !== program && PROGRAM_FILE.test(n));
   }
   const state = { cat: catalog(), doc: null, name: name || 'imported' };
   if (typeof source !== 'string' || isKicad(source)) {
@@ -149,7 +156,7 @@ export async function importFrom({ from, sketch, update, name }) {
   }
   if (isWokwi(source)) {
     if (sketch) code = fs.readFileSync(sketch, 'utf8');
-    const { doc, ...report } = importWokwi(source, state.cat, code || '');
+    const { doc, ...report } = importWokwi(source, state.cat, code || '', others);
     return { state: { ...state, doc }, report };
   }
   if (!String(source).trimStart().startsWith('{'))

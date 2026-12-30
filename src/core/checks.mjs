@@ -1,4 +1,5 @@
 // The checks: board rules (drc), electrical rules (erc), and copper against nets (lvs).
+import { thinWires } from './cutlist.mjs';
 import { overhang } from './layout.mjs';
 import { allPins, circuitPins, netMap, pinHoles, bodyRect, overlap, partDef, hanging, PITCH } from './doc.mjs';
 import { key } from './util.mjs';
@@ -87,7 +88,7 @@ export function drc(doc, cat) {
     refs.add(p.ref);
     const holes = pinHoles(p, cat);
     if (holes.length && holes.every(h => hanging(doc.board, h)))
-      E('pin-off-board', `${p.ref} is not on the ${cols}x${rows} board at all`, [p.ref]);
+      E('pin-off-board', `${p.ref} is not on the ${cols} × ${rows} board at all`, [p.ref]);
     for (const h of holes) {
       // a part may hang past the edge; only a pin that has a connection then needs attention
       if (hanging(doc.board, h) && (doc.board.bread || nm.get(h.id)))
@@ -97,7 +98,7 @@ export function drc(doc, cat) {
           [p.ref],
         );
       const k = key(h.x, h.y);
-      if (seen.has(k)) E('shared-hole', `${h.id} and ${seen.get(k)} use the same hole (${h.x},${h.y})`, [p.ref]);
+      if (seen.has(k)) E('shared-hole', `${h.id} and ${seen.get(k)} use the same hole (${h.x}, ${h.y})`, [p.ref]);
       else seen.set(k, h.id);
     }
     if (p.onCase) continue; // no body on the board
@@ -125,7 +126,8 @@ export function drc(doc, cat) {
         );
     }
   for (const mount of mountsOf(doc.board))
-    if (!onBoard(doc.board, mount)) E('mount-off-board', `the mounting hole at (${mount}) is too close to the edge`);
+    if (!onBoard(doc.board, mount))
+      E('mount-off-board', `The mounting hole at (${mount.join(', ')}) is too close to the edge`);
   for (const p of doc.parts)
     if (
       cat.get(p.id) &&
@@ -137,29 +139,32 @@ export function drc(doc, cat) {
   const known = new Set(doc.parts.map(p => p.ref));
   for (const n of doc.nets)
     for (const pin of n.pins)
-      if (!known.has(pin.split('.')[0])) E('dangling-pin', `net ${n.name} lists ${pin} but that part does not exist`);
+      if (!known.has(pin.split('.')[0])) E('dangling-pin', `Net ${n.name} lists ${pin} but that part does not exist`);
   const cellNet = new Map();
   for (const c of [
     ...doc.routes.traces.flatMap(t => t.cells),
     ...doc.routes.wires.flatMap(w => [w.a, ...(w.via || []), w.b]),
   ])
     if (c[0] < 0 || c[1] < 0 || c[0] >= cols || c[1] >= rows)
-      E('copper-off-board', `wiring at (${c}) is outside the board`);
-    else if (underScrew(doc.board, ...c)) E('mount-copper', `wiring at (${c}) lies under a mounting screw`);
+      E('copper-off-board', `Wiring at (${c.join(', ')}) is outside the board`);
+    else if (underScrew(doc.board, ...c)) E('mount-copper', `Wiring at (${c.join(', ')}) lies under a mounting screw`);
   for (const w of doc.routes.wires) {
     const run = [w.a, ...(w.via || []), w.b];
     if (
       run.every(c => !underScrew(doc.board, ...c)) &&
       run.slice(1).some((c, i) => wireMeetsScrew(doc.board, run[i], c))
     )
-      W('mount-wire', `the jumper from (${w.a}) to (${w.b}) passes under a mounting screw; lead it around`);
+      W(
+        'mount-wire',
+        `The jumper from (${w.a.join(', ')}) to (${w.b.join(', ')}) passes under a mounting screw; lead it around`,
+      );
   }
   for (const t of doc.routes.traces)
     if (t.net)
       for (const c of t.cells) {
         const k = key(...c),
           o = cellNet.get(k);
-        if (o && o !== t.net) E('trace-short', `traces of ${o} and ${t.net} meet at (${c})`);
+        if (o && o !== t.net) E('trace-short', `Traces of ${o} and ${t.net} meet at (${c.join(', ')})`);
         cellNet.set(k, t.net);
       }
   if (doc.board.strip)
@@ -170,9 +175,11 @@ export function drc(doc, cat) {
           s.b.ref,
         ]);
   if (doc.board.bread) for (const [sev, code, msg, refs] of breadFindings(doc, cat)) out.push({ sev, code, msg, refs });
+  for (const t of thinWires(doc))
+    W('thin-wire', `${t.name} carries ${t.amps} A, but AWG ${t.awg} wire takes ${t.limit} A; use thicker wire`);
   const l = lvs(doc, cat);
-  for (const o of l.opens) W('unrouted', `net ${o.net} is in ${o.pieces} separate pieces`);
-  for (const s of l.shorts) E('net-short', `nets ${s.join(' and ')} are joined by copper`);
+  for (const o of l.opens) W('unrouted', `Net ${o.net} is in ${o.pieces} separate pieces`);
+  for (const s of l.shorts) E('net-short', `Nets ${s.join(' and ')} are joined by copper`);
   return out;
 }
 // Parts on the case: every connected pin needs its lead, and a pad must be free for the soldering iron.
@@ -189,7 +196,7 @@ function checkLeads(doc, cat, nm, E) {
         const b = bodyRect(p, cat);
         return pad.x > b.x0 + 0.05 && pad.x < b.x1 - 0.05 && pad.y > b.y0 + 0.05 && pad.y < b.y1 - 0.05;
       });
-      if (over) E('pad-under-part', `the pad of ${pad.id} is under ${over.ref}; move the pad`, [part.ref, over.ref]);
+      if (over) E('pad-under-part', `The pad of ${pad.id} is under ${over.ref}; move the pad`, [part.ref, over.ref]);
     }
   }
 }
@@ -208,14 +215,12 @@ export function erc(doc, cat) {
   const defOf = ref => cat.get(doc.parts.find(p => p.ref === ref).id);
   // contention: two push-pull-looking outputs tied together
   for (const [name, ps] of netPins) {
-    const outs = ps.filter(
-      p => p.role === 'out' && !/^(C|DIS|OUT[A-Z]?)$/.test('') && !defOf(p.ref).cat.match(/regulator/),
-    );
+    const outs = ps.filter(p => p.role === 'out' && !defOf(p.ref).cat.match(/regulator/));
     const real = outs.filter(p => !/OC|DRAIN|COL/i.test(p.name));
     if (real.length > 1)
       W(
         'output-contention',
-        `net ${name} ties ${real.length} outputs together (${real.map(p => p.id).join(', ')}); fine only for open-collector or tri-state outputs`,
+        `Net ${name} joins ${real.length} outputs (${real.map(p => p.id).join(', ')}); safe only if they are open-collector or tri-state`,
         real.map(p => p.ref),
       );
     const srcs =
@@ -226,7 +231,7 @@ export function erc(doc, cat) {
     if (srcs.length > 1)
       W(
         'supply-contention',
-        `net ${name} has ${srcs.length} supply outputs (${srcs.map(p => p.id).join(', ')})`,
+        `Net ${name} has ${srcs.length} supply outputs (${srcs.map(p => p.id).join(', ')})`,
         srcs.map(p => p.ref),
       );
   }
@@ -245,7 +250,7 @@ export function erc(doc, cat) {
     if (needs.length && !gives.length)
       W(
         'no-supply-source',
-        `net ${name} powers ${needs.map(p => p.id).join(', ')} but nothing on it is a supply, regulator, battery or connector`,
+        `Net ${name} powers ${needs.map(p => p.id).join(', ')} but has no supply, regulator, battery or connector`,
         needs.map(p => p.ref),
       );
   }
@@ -296,7 +301,7 @@ export function erc(doc, cat) {
     if (isSupply(a) && isMinus(k))
       W(
         'led-without-resistor',
-        `${part.ref} sits directly across ${a} and ${k}; add a series resistor (about ${Math.ceil(((railVolts(a) || 5) - 2) / 0.01 / 10) * 10} ohm)`,
+        `${part.ref} sits directly across ${a} and ${k}; add a series resistor (about ${Math.ceil(((railVolts(a) || 5) - 2) / 0.01 / 10) * 10} Ω)`,
         [part.ref],
       );
     else if (
@@ -389,7 +394,7 @@ export function erc(doc, cat) {
       continue;
     const n = nm.get(part.ref + '.1');
     if (n && n === nm.get(part.ref + '.2'))
-      W('part-shorted', `both leads of ${part.ref} are on ${n}, so it does nothing; move one lead to another net`, [
+      W('part-shorted', `Both leads of ${part.ref} are on ${n}, so it does nothing; move one lead to another net`, [
         part.ref,
       ]);
   }
@@ -409,7 +414,7 @@ export function erc(doc, cat) {
         [part.ref],
       );
     else if (!near)
-      W('decoupling-far', `the capacitor on ${net} is more than 8 holes (20 mm) from ${pw.id}`, [part.ref]);
+      W('decoupling-far', `The capacitor on ${net} is more than 8 holes (20 mm) from ${pw.id}`, [part.ref]);
   }
   // coils switched by a transistor want a flyback diode
   const nets2 = ref => [1, 2].map(n => nm.get(ref + '.' + n));
@@ -446,7 +451,7 @@ export function erc(doc, cat) {
             isFixed(nm.get(p.ref + '.' + (p.pin === 1 ? 2 : 1))),
         );
     if (!held)
-      W('floating-gate', `${part.ref} gate has no pull resistor; add about 100k from the gate to its source`, [
+      W('floating-gate', `${part.ref} gate has no pull resistor; add about 100 kΩ from the gate to its source`, [
         part.ref,
       ]);
   }
@@ -490,7 +495,7 @@ export function erc(doc, cat) {
     if (!hasPull)
       (W(
         'i2c-no-pullup',
-        `net ${name} carries I2C but has no pull-up resistor to a supply (most breakout boards already have one; check yours)`,
+        `Net ${name} carries I2C with no pull-up resistor; check whether your breakout board has one`,
         ps.map(p => p.ref),
       ),
         (out.at(-1).net = name));

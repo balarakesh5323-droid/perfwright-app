@@ -134,6 +134,10 @@ Notes show on both sides of the board, and notes and tags are on the build step 
 | Lay a solder trace | `T`, then click hole after hole. `Esc` ends it |
 | Add a jumper wire | `J`, click the first end, click an empty hole for each corner, then click a pin or copper to finish. A second click on the same hole, or `Enter`, ends it there; `Backspace` takes a corner back |
 | Reroute a wire or trace | Click it, then drag it |
+| Change a wire's colour | Click or right-click a jumper and pick one. Jumpers on the same net change together |
+| Lock a wire | Click or right-click a jumper, **Lock wire**. Route, Clear routes and Remove all wires leave it. Delete and Erase still remove it, and so do Auto-place and a change of board type, which move the parts |
+| Set wire thickness | Jumper menu, **Thickness and current…**. Checks warns when the current you give is more than that wire carries |
+| Measure a distance | Right-click the board, **Measure a distance**, then click two holes. `Esc` ends |
 | Remove copper | `E`, then click it |
 | Route everything that is left | **Route**. Copper you laid by hand stays |
 | Clear | **Clear routes** (More menu or `Ctrl`+`K`) removes routed copper first. Run it again for hand wiring |
@@ -338,6 +342,12 @@ Each board that runs a program keeps its own. With two or more on the design, pi
 
 Pins wired between boards carry their level and PWM to the other side. A board may see a change up to 0.1 ms late. The more boards there are, the slower the simulation runs; the time shown says how fast it is going. On Arduino boards a wire from D1 (TX) of one to D0 (RX) of the other carries `Serial`, at the speed of the line; with different speeds the listener gets rubbish, as on the bench. With SDA wired to SDA and SCL to SCL, one Arduino can be a device for the other: `Wire.begin(address)`, `onReceive` and `onRequest`. The hardware SPI of one board cannot listen to another, because that takes direct register access. Join their grounds: the simulator does it for you and says so, but the real boards need the wire.
 
+### More than one file
+
+A program starts as `sketch.ino` or `main.py`. **+** above the editor adds a file for the board that is shown, and the file that is open has **Rename** and **Delete**. Arduino boards take `.h`, `.cpp`, `.c` and `.ino` files; Python boards take `.py` files.
+
+`#include "motor.h"` and `import motor` find them. In a sketch, `.cpp`, `.c` and `.ino` files are part of the program without being included, a header goes in once, and all of them are compiled together. Names from your other files are suggested while you type, and after `#include` the list shows your headers or the libraries. **Open a file with code** adds a header, a `.c` or `.cpp` file, or a module your program imports as a new file; a sketch or script replaces the main program, and a file with the name of one you have replaces that one. Folders are not supported. **Bench** writes the `.py` files to a real board too, and asks first. From the command line, `set_program` takes `file` to write one of them; empty `code` removes it.
+
 ### Arduino code
 
 With an Arduino Nano on the board, choose **Write code**. An editor opens under the board with a sketch that fits your wiring, and the Nano runs it.
@@ -405,7 +415,7 @@ Sliders set what a sensor sees. The INA219 and the ADS1115 have none: they measu
 
 ### Python
 
-A Raspberry Pi Pico runs MicroPython, a larger Raspberry Pi runs ordinary Python. **Write code** starts with a program that fits your wiring. Everything in the table above works here too. A Pro Mini runs sketches like a Nano. A XIAO RP2040 runs MicroPython, and so do the NodeMCU and Wemos D1 mini, without Wi-Fi and without their analog input.
+A Raspberry Pi Pico runs MicroPython, a larger Raspberry Pi runs ordinary Python. **Write code** starts with a program that fits your wiring. Everything in the table above works here too. A Pro Mini runs sketches like a Nano. A XIAO RP2040 runs MicroPython, and so do the NodeMCU and Wemos D1 mini, without Wi-Fi. Their analog input A0 is `ADC(0)` and takes 0 to 3.3 V.
 
 | On | These libraries are included |
 |---|---|
@@ -575,6 +585,8 @@ Before ordering, open the files in KiCad or in your board maker's viewer. Check 
 
 ## Layout and settings
 
+The first visit opens a short tour of where to add parts, wire, check and build. `Esc` or **Skip tour** ends it, and **Show tour again** under Settings > Layout brings it back.
+
 The icons at the left edge show and hide the parts library and the side panel, open search, projects and the demo circuits, leave only the board on screen, and open the settings.
 
 | Keys | What it does |
@@ -589,6 +601,8 @@ On a Mac, use `Cmd` instead of `Ctrl`. Drag the inner edge of a side bar to chan
 Right-click to get a menu. On a part it rotates, duplicates, locks or removes it. On the empty board it has undo, the views, zoom and routing. On a part in the library or a panel tab it has what belongs to those. Anywhere else it ticks bars on and off, moves the parts library to the other side and resets the layout. Text boxes and the code editor keep the browser's own menu.
 
 The settings page covers the theme, text size, spacing and accent colour, which bars are shown and on which side, hole numbers and part names, Auto and the routing style, the code text size, reading build steps aloud, and the letter for each tool. Search it by any word. A line marks what you have changed, and the arrow beside it puts the default back. The JSON button shows everything as text that you can edit or copy to another computer.
+
+**Simple layout**, under Settings > Layout or the Layout menu, puts away the icon bar, progress strip, status bar and zoom buttons. It leaves your own choices as they were, so turning it off brings them back.
 
 The icon bar, resizing and hiding are for windows wider than a phone. Settings stay in this browser and are not part of a backup.
 

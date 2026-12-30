@@ -93,7 +93,7 @@ function wireTable(doc) {
   if (!wires.length) return '';
   const rows = wires.map(
     wire =>
-      `<tr><td>${wire.label}</td><td><i class="swatch" style="background:${wire.colour.hex}"></i>${wire.colour.name}</td><td>${wire.cut} mm</td><td>(${wire.a}) to (${wire.b})</td><td>${esc(wire.net || '')}</td></tr>`,
+      `<tr><td>${wire.label}</td><td><i class="swatch" style="background:${wire.colour.hex}"></i>${wire.colour.name}${wire.awg ? `, AWG ${wire.awg}` : ''}</td><td>${wire.cut} mm</td><td>(${wire.a}) to (${wire.b})</td><td>${esc(wire.net || '')}</td></tr>`,
   );
   return `<h2>Wires</h2><p class="muted">Lengths include ${bareEnds(doc)} mm of bare wire at each end. In total ${totals.map(({ colour, mm }) => `${mm} mm ${colour}`).join(', ')}.</p>
     <table><tr><th></th><th>Colour</th><th>Cut</th><th>Holes</th><th>Net</th></tr>${rows.join('')}</table>`;
@@ -109,7 +109,7 @@ function wiringPage(doc, cat) {
     .replace(/url\(#(pad|hole)\)/g, 'url(#$1-wiring)');
   const rows = leads.map(
     l =>
-      `<tr><td>${l.label}</td><td><i class="swatch" style="background:${l.colour.hex}"></i>${l.colour.name}</td><td>${l.cut} mm</td><td>${padName(doc, l.pad)}</td><td>${l.ref} pin ${l.pin} (${esc(l.name)})</td><td>${esc(l.net)}</td></tr>`,
+      `<tr><td>${l.label}</td><td><i class="swatch" style="background:${l.colour.hex}"></i>${l.colour.name}${l.awg ? `, AWG ${l.awg}` : ''}</td><td>${l.cut} mm</td><td>${padName(doc, l.pad)}</td><td>${l.ref} pin ${l.pin} (${esc(l.name)})</td><td>${esc(l.net)}</td></tr>`,
   );
   return `<h2>Wiring</h2><figure class="wiring">${drawing}<figcaption>The board from the component side, and the parts on the case with their leads. The lengths in the drawing leave out the ${bareEnds(doc)} mm of bare wire at each end.</figcaption></figure>
     <table><tr><th></th><th>Colour</th><th>Cut</th><th>Board</th><th>Case part</th><th>Net</th></tr>${rows.join('')}</table>`;

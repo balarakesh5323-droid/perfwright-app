@@ -41,6 +41,8 @@ A project is a JSON file. Unknown fields are ignored. Anything invalid is refuse
 | `board.mounts[]` | Mounting holes for M3 screws, as `[x, y]`. The eight holes around each one stay free. Up to 40 |
 | `routes.cuts[]` | Stripboard only: `{ x, y }`, holes where the strip is cut. With `between: true` it is a knife cut between `x` and `x + 1` |
 | `manual` | Laid by hand, so the router leaves it alone |
+| `locked` | On a jumper: `routed` or `hand`, what it was before it was locked. Clearing and removing wires keep it |
+| `colour`, `awg`, `amps` | On a net, or on a jumper that is on no net: the insulation colour (`black`, `red`, `orange`, `yellow`, `green`, `blue`, `white`, `violet`, `brown`, `grey`), the thickness (20, 22, 24, 26, 28 or 30) and the largest current expected. All optional |
 | `pinouts` | Parts whose pins sit in another order than in the catalogue: by part id, the usual number of the pin in each place, such as `[2, 1, 3, 4]` |
 | `measured` | Sizes you measured, by part id: `width`, `length` and `height` in mm, and `spacing` in holes where the pins form one or two rows. Such as `{ "ne555": { "spacing": 4, "width": 9, "length": 10, "height": 5 } }`. Optional |
 | `done` | Build steps ticked off |
@@ -51,6 +53,7 @@ A project is a JSON file. Unknown fields are ignored. Anything invalid is refuse
 | `ran` | Fingerprint of the circuit that was last simulated |
 | `readings` | Meter readings by net: a voltage, or `"moving"` |
 | `programs` | The programs, as text, one per board that runs code: `{"M1": "…", "M2": "…"}`. Older files have a single `sketch`, which still opens and belongs to the first such board |
+| `files` | The other files of a program, by board and name: `{"M1": {"motor.h": "…"}}`. Up to 20 a board; `.h`, `.hpp`, `.c`, `.cpp` and `.ino`, or `.py` |
 | `enclosure` | The case plan: `box` (`1590A`, `1590B`, `125B`, `1590N1`, `1590BB`, `1591B`, `1591C`, `1591D` or `custom`); for `custom` a `size` of `{ l, w, h, wall }` in mm |
 | `enclosure.board` | `{ face, x, y }`: the board is fixed to the `lid` or behind the `top`, shifted from its middle in mm. `turn: true` turns it a quarter |
 | `enclosure.place` | By part reference: `{ face, x, y }`, with `face` one of `top`, `lid`, `front`, `back`, `left`, `right`, and `x`, `y` in mm from the middle of the face, seen from outside (right and down). `d` sets the hole diameter |

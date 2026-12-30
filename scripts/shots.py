@@ -24,6 +24,7 @@ with sync_playwright() as p:
 
     def fresh(scale=2):
         context = b.new_context(viewport={"width": 1440, "height": 880}, device_scale_factor=scale)
+        context.add_init_script("window.__seenTour = true")
         pg = context.new_page()
         pg.goto(app)
         pg.wait_for_selector("#stage svg")

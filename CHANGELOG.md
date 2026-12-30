@@ -4,6 +4,45 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+### Added
+
+- The NodeMCU and Wemos D1 mini read a voltage on `A0` in the simulator: `ADC(0)`.
+- **Simple layout** in Settings > Layout puts away the icon bar, progress strip, status bar and zoom buttons. Turning
+  it off brings back the layout you had.
+- A program can have more than one file. **Add a file** above the editor makes one; `#include "motor.h"` and
+  `import motor` find it, and the editor suggests names across files and, after `#include`, the file or library. Opening a header or an
+  imported module adds it as a file. Older projects open as before.
+- A short tour on the first visit: add parts, wire, check, build. Skip it at any step; **Show tour again** is in
+  Settings.
+- A ruler: **Measure a distance** in the board's right-click menu or `Ctrl`+`K`, then click two holes.
+- Lock a jumper from its menu. Route, Clear routes and Remove all wires leave it alone.
+- Give the wires of a net a thickness (AWG) and the largest current you expect. Checks warns when the wire is too thin
+  for it, and the cut sheet, build guide and wire list name the thickness.
+- Click a jumper wire, or right-click it, to choose its colour. The wires of the same net change with it, and the cut list, build guide and 3D view use the colour you picked.
+
+### Fixed
+
+- Parts typed on an empty board go on that board, which grows only if it has to, instead of on a new 40×30 perfboard, and
+  the start gallery no longer stays over them.
+- "add 10 LEDs" no longer adds a single LED (at most 8 of one part are added, and it says so), and the number in
+  "5 volt relay" or "3 mm LED" is no longer read as a count.
+- A sentence that asks for something no circuit can do, such as a 0 Hz blinker, an LED from 0 V or a divider that
+  raises a voltage, is answered with the reason. Some of these built a circuit with a 0.1 Ω resistor or stopped with
+  an error.
+- A 555 blinker reads kHz: "555 blinker 1 kHz" built a 2 Hz one.
+- A message no longer covers the zoom buttons on a computer.
+- Moving to a breadboard or stripboard clears the report about the old layout.
+- Placing a part from the schematic on a full breadboard no longer freezes the page.
+- **Move to breadboard** no longer lays one module over another, such as an HC-SR04 over an Arduino Nano.
+- On a phone, the small schematic map no longer covers the zoom buttons.
+- On a phone, a tap goes through a message to the board behind it.
+- On the smallest phones the buttons above the code fit on one line.
+- The editor suggests the members of a class or struct written on one line, and of a `typedef struct`.
+
+### Changed
+
+- Checks has plain headings and consistent wording for errors and warnings. Findings you had ignored stay ignored.
+
 ## [3.3.0] - 2026-12-27
 
 ### Added

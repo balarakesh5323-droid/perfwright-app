@@ -7,6 +7,13 @@ import { erc } from './checks.mjs';
 const SUPPLY = /regulat|supply|(\d+(?:\.\d+)?)\s*v\b.*(from|out)/;
 const FIXED = { 5: '7805', 6: '7806', 8: '7808', 9: '7809', 12: '7812', 15: '7815', 3.3: 'ld1117v33' };
 const ledDrop = t => (/blue|white|green/.test(t) ? 3 : /yellow/.test(t) ? 2.1 : 2);
+// a supply or a current no 5 mm LED circuit is built for, said instead of a wrong part
+function ledTrouble(volts, ma, drop) {
+  if (volts > 48) return `${volts} V is too high to build on perfboard. Use 48 V or less.`;
+  if (volts <= drop) return `One of these LEDs needs about ${drop} V and a resistor. ${volts} V is too low.`;
+  if (!(ma > 0 && ma <= 100)) return `A 5 mm LED takes above 0 and up to 100 mA, not ${ma} mA.`;
+  return null;
+}
 const rail = v => (v === 3.3 ? '3V3' : v + 'V');
 
 // Each recipe: kind, an example to say, fits(sentence) and build(). The first that fits is used.
@@ -427,9 +434,11 @@ export const RECIPES = [
     kind: '555 astable',
     say: '555 blinker 2 Hz',
     fits: t => /555|blink|astable|flasher/.test(t),
-    build({ P, N, num, notes }) {
-      const f = num(/(\d+(?:\.\d+)?)\s*hz/, 2);
-      const C = f >= 50 ? 100e-9 : f >= 5 ? 1e-6 : 10e-6;
+    build({ P, N, hertz, notes }) {
+      const f = hertz(2);
+      if (!(f > 0 && f <= 100e3)) return { error: `This 555 circuit runs above 0 and up to 100 kHz, not at ${f} Hz.` };
+      // smaller for fast ones, so the resistor stays well above its smallest value
+      const C = f >= 20000 ? 1e-9 : f >= 2000 ? 10e-9 : f >= 50 ? 100e-9 : f >= 5 ? 1e-6 : 10e-6;
       const R1 = 1000;
       const R2 = nearestE12(Math.max(1000, (1.44 / (f * C) - R1) / 2));
       const real = 1.44 / ((R1 + 2 * R2) * C);
@@ -541,6 +550,8 @@ export const RECIPES = [
         ma = num(/(\d+(?:\.\d+)?)\s*ma/, 15);
       const drop = ledDrop(t),
         most = Math.floor((v * 0.85) / drop); // the rest is left for the resistor, so the current stays steady
+      const trouble = ledTrouble(v, ma, drop);
+      if (trouble) return { error: trouble };
       if (most < 1) return { error: `One of these LEDs needs about ${drop} V and a resistor. ${v} V is too low.` };
       const strings = Math.ceil(n / most),
         power = P('hdr-1x2', 2, 17),
@@ -640,6 +651,8 @@ export const RECIPES = [
       const vs = volts(5),
         ma = num(/(\d+(?:\.\d+)?)\s*ma/, 10);
       const vf = ledDrop(t);
+      const trouble = ledTrouble(vs, ma, vf);
+      if (trouble) return { error: trouble };
       const R = nearestE12((vs - vf) / (ma / 1000), true);
       const r = P('res-quarter', 5, 5, 0, fmtOhm(R)),
         l = P('led-5mm', 10, 5),
@@ -659,6 +672,9 @@ export const RECIPES = [
     build({ P, N, num, notes }) {
       const vin = num(/(\d+(?:\.\d+)?)\s*v?\s*to/, 5),
         vout = num(/to\s*(\d+(?:\.\d+)?)/, 3.3);
+      if (!(vin > 0)) return { error: 'A divider needs a supply above 0 V.' };
+      if (!(vout > 0 && vout < vin))
+        return { error: `A divider only lowers a voltage: from ${vin} V it gives more than 0 and less than ${vin} V.` };
       const R2 = 10000,
         R1 = nearestE12(R2 * (vin / vout - 1));
       const real = (vin * R2) / (R1 + R2);
@@ -680,6 +696,7 @@ export const RECIPES = [
     build({ P, N, hertz, notes }) {
       const fc = hertz(1000),
         C = 100e-9;
+      if (!(fc >= 0.2 && fc <= 100e3)) return { error: `This filter works from 0.2 Hz to 100 kHz, not at ${fc} Hz.` };
       const R = nearestE12(1 / (2 * Math.PI * fc * C));
       const c = P('cap-disc', 6, 5, 0, '100n'),
         r = P('res-quarter', 12, 5, 0, fmtOhm(R)),
@@ -698,6 +715,7 @@ export const RECIPES = [
     fits: t => /\brc\b|low.?pass|filter/.test(t),
     build({ P, N, hertz, notes }) {
       const fc = hertz(1000);
+      if (!(fc >= 0.2 && fc <= 100e3)) return { error: `This filter works from 0.2 Hz to 100 kHz, not at ${fc} Hz.` };
       const C = 100e-9;
       const R = nearestE12(1 / (2 * Math.PI * fc * C));
       const real = 1 / (2 * Math.PI * R * C);
@@ -737,7 +755,11 @@ export function generate(text, cat) {
     notes,
     num,
     volts: usual => num(/(\d+(?:\.\d+)?)\s*v/, usual),
-    hertz: usual => num(/(\d+(?:\.\d+)?)\s*(?:k?hz)/, usual) * (/khz/.test(t) ? 1000 : 1),
+    hertz(usual) {
+      // the sign and the exponent are read too, so that a silly number is refused and not taken for another one
+      const m = /(-?\d+(?:\.\d+)?(?:e\d+)?)\s*([km]?)hz/.exec(t);
+      return m ? parseFloat(m[1]) * ({ k: 1e3, m: 1e6 }[m[2]] || 1) : usual;
+    },
     P(id, x, y, rot = 0, value) {
       const ref = nextRef(d, cat, id);
       d.parts.push({ ref, id, x, y, rot, ...(value ? { value } : {}) });
@@ -764,7 +786,7 @@ export function generate(text, cat) {
   }
   if (recipe.size) [d.board.cols, d.board.rows] = recipe.size;
   const failed = recipe.build(tools);
-  if (failed) return { ok: false, error: failed.error };
+  if (failed) return { ok: false, refused: true, error: failed.error };
   for (const p of d.parts) if (held.has(p.ref)) p.fixed = true;
   // a layout that leaves a capacitor far from its chip is tried again from another start
   let doc;

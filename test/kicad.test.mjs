@@ -303,3 +303,11 @@ test('connections the netlist no longer has are named', () => {
   const r = updateFromKicad(built(), design(lamp, []), cat);
   assert.deepEqual(r.dropped, ['R1.2 and D1.1']);
 });
+
+test('an update keeps the colour and thickness of a net', () => {
+  const old = built();
+  Object.assign(old.nets[0], { colour: 'blue', awg: 24 });
+  const r = updateFromKicad(old, first, cat),
+    net = r.doc.nets.find(n => n.pins.includes(old.nets[0].pins[0]));
+  assert.deepEqual([net.colour, net.awg], ['blue', 24]);
+});

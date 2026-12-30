@@ -45,7 +45,7 @@ export function breadGuide(doc, cat, caseSteps = []) {
     });
   }
   for (const w of doc.routes.wires) {
-    const colour = wireColour(doc, w.net).name,
+    const colour = wireColour(doc, w.net, w).name,
       reach = Math.ceil(Math.hypot(w.a[0] - w.b[0], w.a[1] - w.b[1]) * PITCH);
     steps.push({
       phase: 'Jumper wires',

@@ -21,3 +21,13 @@ test('parts join the open design and keep what was there', () => {
   assert.ok(made.doc.parts.some(p => p.id === 'buzzer-active'));
   assert.ok(lvs(made.doc, cat).ok, 'what was added is wired');
 });
+
+test('a count can have two digits, and a value or a pin number is not a count', () => {
+  const count = t => mentions(t).parts.length;
+  assert.equal(count('add 3 LEDs'), 3);
+  assert.equal(count('add 10 LEDs'), 8);
+  assert.equal(mentions('add ten LEDs').capped, true);
+  assert.equal(mentions('add 8 LEDs').capped, undefined);
+  for (const one of ['add a 5 volt relay', 'add a 5 v relay', 'add a 3 mm LED', 'a 220 ohm resistor', 'pin 13 LED'])
+    assert.equal(count(one), 1, one);
+});

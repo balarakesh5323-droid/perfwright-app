@@ -252,20 +252,25 @@ export class SerialLink {
     return out;
   }
 
-  // Replaces main.py, which the board runs at every start. The old one stays until the new one is complete.
-  saveMain(code) {
+  // Writes a file on the board. main.py is what it runs at every start. The old file stays until the new one is complete.
+  // name: checked by the caller, it goes into the line of Python as it is
+  saveFile(name, code) {
     const bytes = new TextEncoder().encode(code.replaceAll('\r\n', '\n'));
     return this.exclusive(async () => {
-      await this.quietly("f=open('main.py.new','wb')\nw=f.write");
+      await this.quietly(`f=open('${name}.new','wb')\nw=f.write`);
       for (let at = 0; at < bytes.length; at += 256)
         await this.quietly(`w(${pythonBytes(bytes.subarray(at, at + 256))})`);
       await this.quietly('f.close()');
       const size = await this.quietly(
-        "import os\ntry:\n os.rename('main.py.new','main.py')\nexcept OSError:\n os.remove('main.py')\n os.rename('main.py.new','main.py')\nprint(os.stat('main.py')[6])\n",
+        `import os\ntry:\n os.rename('${name}.new','${name}')\nexcept OSError:\n os.remove('${name}')\n os.rename('${name}.new','${name}')\nprint(os.stat('${name}')[6])\n`,
       );
-      if (+size !== bytes.length) throw new Error('main.py on the board has the wrong size. Save it again.');
+      if (+size !== bytes.length) throw new Error(`${name} on the board has the wrong size. Save it again.`);
       return bytes.length;
     });
+  }
+
+  saveMain(code) {
+    return this.saveFile('main.py', code);
   }
 
   async stop() {

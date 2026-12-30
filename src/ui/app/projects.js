@@ -104,6 +104,7 @@ function leaveBoard() {
   codeWarnings = [];
   breakSets.clear();
   breaks = new Set();
+  openFile('');
   units = [];
   nano = null;
   codeRef = '';

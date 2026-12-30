@@ -1,4 +1,5 @@
 // Reads the part of C++ that Arduino sketches use: tokens, #define, and a syntax tree for compile.mjs.
+import { lineBase, placeOf } from './sources.mjs';
 import { DRIVERS, driverOf } from './drivers.mjs';
 export class SketchError extends Error {
   constructor(message, line) {
@@ -23,6 +24,7 @@ export const BOOL = num(0, 'bool'),
   FLOAT = num(7, 'float'),
   VOID = { k: 'void', name: 'void' };
 const NAMED = {
+  __proto__: null,
   bool: BOOL,
   boolean: BOOL,
   byte: num(2, 'byte'),
@@ -41,6 +43,7 @@ const NAMED = {
   time_t: ULONG,
 };
 export const LIBRARY = {
+  __proto__: null,
   'Arduino.h': [],
   'Wire.h': [],
   'Servo.h': ['Servo'],
@@ -123,8 +126,9 @@ export function scan(src, keepAll = false) {
 }
 
 // ---- #define, #include, #if ----
-export function preprocess(src, defines = {}) {
+export function preprocess(src, defines = {}, files = {}) {
   const toks = scan(src),
+    taken = new Set(), // files that are in already: each goes in once, as if it had #pragma once
     macros = new Map(Object.entries(defines).map(([k, v]) => [k, { body: scan(v) }])),
     out = [],
     includes = [],
@@ -197,7 +201,26 @@ export function preprocess(src, defines = {}) {
     } catch {}
     fail('This #if is too complicated for the simulator.', line);
   };
-  for (let i = 0; i < toks.length;) {
+  // the tokens of a file of the program, with its line numbers
+  const fileTokens = name => {
+    taken.add(name);
+    const base = lineBase(files, name);
+    return scan(files[name]).map(t => ({ ...t, line: base + t.line }));
+  };
+  const sourceLine = n => {
+    const at = placeOf(n, files);
+    return (at.file ? files[at.file] : src).split('\n')[at.line - 1] ?? '';
+  };
+  // .c, .cpp and .ino files are part of the program without being included
+  const rest = Object.keys(files)
+    .sort()
+    .filter(name => /\.(c|cpp|ino)$/.test(name));
+  for (let i = 0; i < toks.length || rest.length;) {
+    if (i >= toks.length) {
+      const name = rest.shift();
+      if (!taken.has(name)) for (const t of fileTokens(name)) toks.push(t);
+      continue;
+    }
     const t = toks[i],
       live = ifs.every(x => x.on);
     if (!(t.v === '#' && t.first)) {
@@ -228,10 +251,11 @@ export function preprocess(src, defines = {}) {
       ifs.push({
         on: live && macros.has(name?.v) === (dir.v === 'ifdef'),
         was: !live || macros.has(name?.v) === (dir.v === 'ifdef'),
+        dir,
       });
     else if (dir.v === 'if') {
       const on = live && truth(line, dir.line);
-      ifs.push({ on, was: !live || on });
+      ifs.push({ on, was: !live || on, dir });
     } else if (dir.v === 'elif' || dir.v === 'else') {
       const top = ifs.at(-1);
       if (!top) fail(`#${dir.v} without #if.`, dir);
@@ -244,7 +268,7 @@ export function preprocess(src, defines = {}) {
       if (name?.t !== 'id') fail('#define needs a name.', dir);
       line.shift();
       let args = null;
-      if (line[0]?.v === '(' && src.split('\n')[name.line - 1].includes(name.v + '(')) {
+      if (line[0]?.v === '(' && sourceLine(name.line).includes(name.v + '(')) {
         args = [];
         let k = 1;
         for (; line[k] && line[k].v !== ')'; k++) if (line[k].v !== ',') args.push(line[k].v);
@@ -267,16 +291,22 @@ export function preprocess(src, defines = {}) {
               .slice(1, -1)
               .map(x => x.v)
               .join('');
+      if (Object.hasOwn(files, file)) {
+        if (!taken.has(file)) toks.splice(i, 0, ...fileTokens(file));
+        continue;
+      }
       includes.push({ file, line: dir.line });
       if (!Object.hasOwn(LIBRARY, file))
         fail(
-          `The library ${file} is not available here. Compile the sketch in the Arduino IDE and load its .hex file instead.`,
+          name?.t === 'str' && /\.(h|hpp)$/.test(file)
+            ? `There is no file or library named ${file}. Add the file with +, or compile the sketch in the Arduino IDE and load its .hex file.`
+            : `The library ${file} is not available here. Compile the sketch in the Arduino IDE and load its .hex file instead.`,
           dir,
         );
     } else if (dir.v === 'error') fail(line.map(x => x.v).join(' '), dir);
     else fail(`#${dir.v} is not known.`, dir);
   }
-  if (ifs.length) fail('An #if has no #endif.', toks.at(-1));
+  if (ifs.length) fail('An #if has no #endif.', ifs.at(-1).dir);
   return { toks: out, includes, macros };
 }
 export const warnings = []; // filled while reading, emptied by compile()
@@ -345,6 +375,7 @@ function foldPlain(e) {
 
 // ---- syntax tree ----
 const PREC = {
+  __proto__: null,
   '*': 10,
   '/': 10,
   '%': 10,
@@ -379,6 +410,7 @@ const ASSIGN = new Set(['=', '+=', '-=', '*=', '/=', '%=', '<<=', '>>=', '&=', '
     'mutable',
   ]);
 const NOT_HERE = {
+  __proto__: null,
   template: 'Templates are',
   namespace: 'Namespaces are',
   try: 'Exceptions are',

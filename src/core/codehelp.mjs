@@ -51,7 +51,7 @@ export const PYTHON_HELP = read(`
   PWM.duty_u16(v) | The share of time it is on, 0 to 65535.
   PWM.duty_ns(ns) | How long each pulse lasts, in nanoseconds. A servo needs 1000000 to 2000000.
   PWM.deinit() | Stops it.
-  machine.ADC(pin) | Measures a voltage on GP26, GP27 or GP28.
+  machine.ADC(pin) | Measures a voltage on GP26, GP27 or GP28. On a NodeMCU or D1 mini it is ADC(0), for A0.
   ADC.read_u16() | The voltage as a number from 0 to 65535, which is 3.3 V.
   machine.I2C(id, scl, sda, freq=400000) | A bus with two wires for sensors and displays.
   machine.SoftI2C(scl, sda, freq=400000) | The same bus on any two pins.

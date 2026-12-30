@@ -4,7 +4,7 @@ import { PITCH, netMap, pinHoles } from './doc.mjs';
 import { holeName } from './breadboard.mjs';
 import { leadLength } from './enclosure.mjs';
 import { isGround, isSupply, railVolts } from './names.mjs';
-import { esc } from './util.mjs';
+import { clone, esc } from './util.mjs';
 
 export const BARE_ENDS = 3; // mm without insulation at each end of a wire
 const PLUG_ENDS = 7; // mm for an end that is pushed into a breadboard
@@ -21,8 +21,81 @@ const SIGNAL = [
   ['violet', '#8d5bd0'],
   ['brown', '#8a5a34'],
 ];
-// The colour a net's wires should have: { name, hex }. Signals take turns in the order of the nets.
-export function wireColour(doc, net) {
+// the insulation colours a wire can be given
+export const WIRE_COLOURS = Object.fromEntries([
+  ['black', '#23262b'],
+  ['red', '#d63a30'],
+  ['orange', '#ee8a2c'],
+  ...SIGNAL,
+  ['grey', '#8b939c'],
+]);
+// The colour picked for a jumper, or null. It belongs to the net, so it stays when the board is routed again; a wire
+// on no net keeps its own.
+export const chosenColour = (doc, wire) => owner(doc, wire)?.colour || null;
+// what a jumper's look is stored on: its net, or itself when it is on none, or its net is gone
+const owner = (d, wire) => wire && (d.nets.find(n => n.name === wire.net) ?? wire);
+// Picks the colour of the jumper at `index` and of the others on its net; null goes back to the usual one.
+export function setWireColour(doc, index, name) {
+  const d = clone(doc),
+    on = owner(d, d.routes.wires[index]);
+  if (!on || (name && !WIRE_COLOURS[name])) return doc;
+  if (name) on.colour = name;
+  else delete on.colour;
+  return d;
+}
+// Amps a short piece of hook-up wire in free air can carry, by AWG: the "chassis wiring" column of
+// powerstream.com/Wire_Size.htm, the most lenient of the usual tables, so that a warning is never early.
+export const WIRE_GAUGES = { 20: 11, 22: 7, 24: 3.5, 26: 2.2, 28: 1.4, 30: 0.86 };
+export const wireSpec = (doc, wire) => {
+  const { awg = null, amps = null } = owner(doc, wire) || {};
+  return { awg, amps };
+};
+// Sets the thickness of the jumpers of a net and the largest current the user expects in them. Null takes it away.
+export function setWireSpec(doc, index, { awg, amps }) {
+  const d = clone(doc),
+    on = owner(d, d.routes.wires[index]);
+  if (!on || (awg && !WIRE_GAUGES[awg])) return doc;
+  if (awg) on.awg = +awg;
+  else delete on.awg;
+  if (amps > 0) on.amps = +amps;
+  else delete on.amps;
+  return d;
+}
+// The nets whose given current is more than their given wire carries. Both come from the user, so nothing is guessed,
+// and a net without a jumper or lead is left out: its copper is not this wire.
+export function thinWires(doc) {
+  const wired = new Set(doc.routes.wires.map(w => w.net).filter(Boolean)),
+    lead = new Set(doc.parts.filter(p => p.onCase).flatMap(p => Object.keys(p.leads || {}).map(n => `${p.ref}.${n}`)));
+  return [
+    ...doc.nets
+      .filter(n => wired.has(n.name) || n.pins.some(id => lead.has(id)))
+      .map(n => ({ ...n, name: `Net ${n.name}` })),
+    ...doc.routes.wires
+      .filter(w => !doc.nets.some(n => n.name === w.net))
+      .map(w => ({ ...w, name: `The jumper from (${w.a.join(', ')}) to (${w.b.join(', ')})` })),
+  ]
+    .filter(n => n.awg && n.amps > WIRE_GAUGES[n.awg])
+    .map(({ name, awg, amps }) => ({ name, awg, amps, limit: WIRE_GAUGES[awg] }));
+}
+// A locked jumper stays through Route, Clear routes and Remove all wires. To the router it is a hand-laid one.
+export function lockWire(doc, index, on) {
+  const d = clone(doc),
+    wire = d.routes.wires[index];
+  if (!wire) return doc;
+  if (on) {
+    wire.locked = wire.manual ? 'hand' : 'routed';
+    wire.manual = true;
+  } else {
+    if (wire.locked === 'routed') delete wire.manual;
+    delete wire.locked;
+  }
+  return d;
+}
+// The colour a net's wires should have: { name, hex }. A picked one wins; signals otherwise take turns in the order
+// of the nets.
+export function wireColour(doc, net, wire) {
+  const picked = chosenColour(doc, wire || { net });
+  if (picked) return { name: picked, hex: WIRE_COLOURS[picked] };
   const volts = railVolts(net);
   if (isGround(net)) return { name: 'black', hex: '#23262b' };
   if (isSupply(net) && volts !== null && volts < 4) return { name: 'orange', hex: '#ee8a2c' };
@@ -40,7 +113,13 @@ export function cutOf(doc, wire, path) {
   const insulation = Math.ceil(
     path ? span(wire.a, wire.b) * (pathLength(path) / pathLength([wire.a, wire.b])) : span(wire.a, wire.b),
   );
-  return { insulation, cut: insulation + 2 * bareEnds(doc), colour: wireColour(doc, wire.net) };
+  const { awg } = wireSpec(doc, wire);
+  return {
+    insulation,
+    cut: insulation + 2 * bareEnds(doc),
+    colour: wireColour(doc, wire.net, wire),
+    ...(awg ? { awg } : {}),
+  };
 }
 // The flying leads of the parts on the case, one for each pad.
 export function leadList(doc, cat) {
@@ -57,6 +136,7 @@ export function leadList(doc, cat) {
     .map((lead, i) => ({
       ...lead,
       colour: wireColour(doc, lead.net),
+      ...(doc.nets.find(n => n.name === lead.net)?.awg ? { awg: doc.nets.find(n => n.name === lead.net).awg } : {}),
       key: `lead:${lead.ref}.${lead.pin}:${lead.pad}`,
       label: `L${i + 1}`,
     }));
@@ -100,7 +180,7 @@ export function cutSheet(doc, title = 'board', cat) {
       text(
         left,
         y + 4.6,
-        `${wire.cut} mm ${wire.colour.name}, ${where}${fits ? '' : '. Too long for this sheet, use a ruler'}`,
+        `${wire.cut} mm ${wire.colour.name}${wire.awg ? `, AWG ${wire.awg}` : ''}, ${where}${fits ? '' : '. Too long for this sheet, use a ruler'}`,
         2.4,
       ),
     ].join('');

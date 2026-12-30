@@ -847,6 +847,7 @@ const enums = vm => {
 };
 
 export const MODULES = {
+  __proto__: null,
   enum: enums,
   math,
   random,

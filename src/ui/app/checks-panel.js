@@ -11,7 +11,7 @@ function findings(list) {
       const fix = FIXABLE.includes(finding.code) ? `<br><button data-fix="${n}">Add the part</button>` : '';
       const shown = shownCause?.said === finding.msg ? ' shown' : '';
       return `<div class="item ${finding.sev}${shown}" data-finding="${n}" tabindex="0" role="button" title="Show where this is on the board. Right-click to ignore it.">${ic(SEVERITY_ICON[finding.sev])}
-        <div><b>${finding.code.replace(/-/g, ' ')}</b>${esc(finding.msg)}${fix}</div></div>`;
+        <div><b>${findingTitle(finding.code)}</b>${esc(finding.msg)}${fix}</div></div>`;
     })
     .join('');
 }
@@ -42,7 +42,7 @@ function ignoredList() {
   return `<h4>${ic('eye-off')}Ignored (${doc.ignored.length})</h4>${doc.ignored
     .map((key, i) => {
       const [code, said] = key.split('|');
-      return `<div class="item info">${ic('eye-off')}<div><b>${esc(code.replace(/-/g, ' '))}</b>${esc(said ?? 'All of this kind')}<br><button data-restore="${i}">Restore</button></div></div>`;
+      return `<div class="item info">${ic('eye-off')}<div><b>${esc(findingTitle(code))}</b>${esc(said ?? 'All of this kind')}<br><button data-restore="${i}">Restore</button></div></div>`;
     })
     .join('')}`;
 }
@@ -51,7 +51,7 @@ $('panel').addEventListener('contextmenu', e => {
   if (!row) return;
   e.preventDefault();
   const found = checksFound[+row.dataset.finding],
-    kind = found.code.replace(/-/g, ' ');
+    kind = findingTitle(found.code);
   // an error can stop a board working, so it takes a second yes
   const drop = key => () => {
     if (found.sev === 'error' && !confirm(`This is an error, and the board may not work. Ignore it anyway?`)) return;

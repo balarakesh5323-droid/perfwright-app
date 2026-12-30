@@ -48,4 +48,4 @@ The server reads and writes the files the agent names, with your permissions. It
 
 ## Agent skill
 
-[skills/perfwright/SKILL.md](../skills/perfwright/SKILL.md) tells an agent how to work with the server. For Claude Code, copy the folder into `.claude/skills/`. Other agents can read the file as instructions; the server also serves it as `perfwright://guide`.
+[skills/perfwright/SKILL.md](../skills/perfwright/SKILL.md) tells an agent how to work with the server. If your agent has a skills folder, copy it there. Otherwise it can read the file as instructions; the server also serves it as `perfwright://guide`.

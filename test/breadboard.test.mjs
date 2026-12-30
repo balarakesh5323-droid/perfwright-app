@@ -231,3 +231,29 @@ test('the layout optimiser leaves a breadboard alone', () => {
   assert.equal(made.improved, false);
   assert.deepEqual(made.doc, doc);
 });
+
+test('a module drawn over its own holes does not let other parts be laid under it', async () => {
+  const { drop } = await import('../src/core/smart.mjs'),
+    { roomRect } = await import('../src/core/art.mjs'),
+    { overlap, newDoc } = await import('../src/core/doc.mjs'),
+    { breadPlace } = await import('../src/core/breadlayout.mjs');
+  const made = drop(drop(newDoc(60, 40), cat, 'arduino-nano', 2, 2).doc, cat, 'hc-sr04', 35, 15).doc,
+    placed = breadPlace(made, cat),
+    [nano, sonar] = placed.parts.map(p => roomRect(p, cat));
+  assert.ok(!overlap(nano, sonar), 'the sensor is drawn over the board');
+  // on the short breadboard it would stick out past the end
+  assert.equal(placed.board.cols, 63);
+});
+
+test('adding from the schematic on a full breadboard ends with an answer', async () => {
+  const { addFromSheet } = await import('../src/core/sheet.mjs');
+  let d = toBread(gen('555 blinker 2 Hz').doc, cat).doc,
+    said = null;
+  for (let i = 0; i < 12 && !said; i++) {
+    const r = addFromSheet(d, cat, 'arduino-nano', 5, 5);
+    if (r.error) said = r.error;
+    else d = r.doc;
+  }
+  assert.match(said, /no room left/);
+  assert.equal(d.board.rows, 18);
+});

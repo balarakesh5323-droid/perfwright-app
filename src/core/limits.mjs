@@ -103,7 +103,7 @@ export function pinLimits(doc, cat, netOf) {
       out.push({
         sev: worst.hard ? 'error' : 'warning',
         code: 'pin-overvoltage',
-        msg: `${board.ref} ${name} can get ${sayV(worst.volts)}, but stands ${sayV(about.high)}: ${where}. Use ${safe} instead, or lower the voltage with two resistors`,
+        msg: `${board.ref} ${name} can get ${sayV(worst.volts)}, above its ${sayV(about.high)} limit: ${where}. Use ${safe} instead, or lower the voltage with two resistors`,
         refs: [board.ref, ...(worst.part ? [worst.part.ref] : [])],
       });
     }
@@ -206,8 +206,8 @@ export function pinLimits(doc, cat, netOf) {
         kind === 'coil'
           ? `would have to drive ${part.ref} by itself, about ${mA(amps)}. Switch it with a transistor or a driver chip`
           : worst.ohms
-            ? `gives about ${mA(amps)} to ${part.ref}. Use larger resistors, about ${ohms} ohm for each`
-            : `is wired to ${part.ref} without a resistor, which draws about ${mA(amps)}. Put ${kind === 'base' ? '1k' : ohms + ' ohm'} in between`;
+            ? `gives about ${mA(amps)} to ${part.ref}. Use larger resistors, about ${ohms} Ω for each`
+            : `is wired to ${part.ref} without a resistor, which draws about ${mA(amps)}. Put ${kind === 'base' ? '1k' : ohms + ' Ω'} in between`;
       out.push({
         sev: 'warning',
         code: 'pin-overload',
@@ -221,7 +221,7 @@ export function pinLimits(doc, cat, netOf) {
       out.push({
         sev: 'warning',
         code: 'pins-overload',
-        msg: `the pins of ${board.ref} give about ${mA(amps)} when everything on them is on at once; together they are good for ${about.all} mA. Use larger resistors, or switch some loads with transistors`,
+        msg: `The pins of ${board.ref} give about ${mA(amps)} when everything on them is on at once; together they are good for ${about.all} mA. Use larger resistors, or switch some loads with transistors`,
         refs: [board.ref],
       });
     }

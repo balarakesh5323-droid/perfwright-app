@@ -43,11 +43,18 @@ function codeFor(part, before) {
     { read, Run } = LANGUAGES[spoken];
   try {
     if (!speaks(part.id, text)) throw Object.assign(new Error('This program is in another language.'), { line: 1 });
-    return { sketch: read(text, spoken), source: text, Run: Run(), language: spoken, ref: part.ref };
+    return {
+      sketch: read(text, spoken, filesOf(doc, part.ref)),
+      source: stampOf(part.ref, text),
+      Run: Run(),
+      language: spoken,
+      ref: part.ref,
+    };
   } catch (e) {
     if (e.line === undefined) throw e;
-    otherErrors.push(`${part.ref} does not run. Line ${e.line}: ${e.message}`);
-    logIt(part.ref, `does not compile, line ${e.line}: ${e.message}`);
+    const where = lineText(e.line, filesOf(doc, part.ref));
+    otherErrors.push(`${part.ref} does not run, ${where}: ${e.message}`);
+    logIt(part.ref, `does not compile, ${where}: ${e.message}`);
     return null;
   }
 }
@@ -179,7 +186,8 @@ function simRun() {
           }
           // a board that has just reached a breakpoint comes to the front, once
           const stopped = heldUnit();
-          if (stopped && !was) logIt(stopped.ref, `paused at line ${stopped.nano.line}`);
+          if (stopped && !was)
+            logIt(stopped.ref, `paused at ${lineText(stopped.nano.line, filesOf(doc, stopped.ref))}`);
           if (stopped && !was && !nano?.paused) {
             codeOpen = true;
             pickBoard(stopped.ref);
@@ -187,11 +195,11 @@ function simRun() {
         } catch (e) {
           const at = units.find(u => u.nano === e.board) ?? units[0],
             who = units.length > 1 ? `${at.ref}: ` : '';
-          logIt(at.ref, e.line ? `stopped in line ${e.line}: ${e.message}` : e.message);
+          logIt(at.ref, e.line ? `stopped in ${lineText(e.line, filesOf(doc, at.ref))}: ${e.message}` : e.message);
           if (e.line) {
             if (at.ref !== brain()?.ref) pickBoard(at.ref);
             codeError = { line: e.line, text: e.message };
-            simError = `${who}The program stopped in line ${e.line}. ${e.message}`;
+            simError = `${who}The program stopped in ${lineText(e.line, filesOf(doc, at.ref))}. ${e.message}`;
             codeOpen = true;
             render();
             showLine(e.line);
@@ -464,7 +472,7 @@ function simPanel() {
       ? `<p class="fine">${units.map(u => u.ref).join(', ')} run together on one clock. A board may see another's pin up to 0.1 ms late.</p>`
       : '') +
     (codeError && !simError
-      ? note('error', `<b>The program does not run</b>Line ${codeError.line}: ${esc(codeError.text)}`)
+      ? note('error', `<b>The program does not run</b>${atLine(codeError.line)}: ${esc(codeError.text)}`)
       : simNet?.skipped.length && !codeError
         ? note(
             'warning',
