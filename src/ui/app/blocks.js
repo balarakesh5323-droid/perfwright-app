@@ -41,7 +41,6 @@ function pick(refs) {
 }
 function placeBlock(b, x = 1, y = 1) {
   leaveModes();
-  if (view !== 'top') setView('top');
   $('gallery').hidden = true;
   const r = insertBlock(doc, cat, b, x, y);
   if (!r) return toast('There is no room for these parts, even on the largest board.', true);
@@ -163,9 +162,12 @@ function groupMove(s) {
   if (!drag?.group) return false;
   drag.dx = mouse[0] - drag.from[0];
   drag.dy = mouse[1] - drag.from[1];
-  const d = clone(doc);
-  d.parts = d.parts.map(p => (drag.group.includes(p.ref) ? shifted(p, drag.dx, drag.dy) : p));
-  const el = $('stage'),
+  if (drag.over === String(mouse)) return true;
+  drag.over = String(mouse);
+  const moved = clone(doc);
+  moved.parts = moved.parts.map(p => (drag.group.includes(p.ref) ? shifted(p, drag.dx, drag.dy) : p));
+  const d = followed(moved),
+    el = $('stage'),
     l = el.scrollLeft,
     t = el.scrollTop;
   el.innerHTML = boardPicture(d);
@@ -243,7 +245,7 @@ function groupKey(e) {
     return true;
   }
   if (mod && k === 'v' && clip) {
-    placeBlock(clip, ...(mouse || [1, 1]));
+    placeBlock(clip, ...((view !== 'schematic' && mouse) || [1, 1])); // the sheet has no holes under the mouse
     return true;
   }
   if (!many || armed) return false;

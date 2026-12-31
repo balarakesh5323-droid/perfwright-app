@@ -25,7 +25,7 @@ function save(scratch) {
 let unsaved = false;
 // closing now would lose the work: let the browser ask
 addEventListener('beforeunload', e => {
-  if (!unsaved) return;
+  if (!unsaved && !hasDrafts()) return;
   e.preventDefault();
   e.returnValue = '';
 });
@@ -48,7 +48,16 @@ function showProject(ok = true) {
   if (document.activeElement !== $('pname')) $('pname').value = projectName();
   const link = fileLinks.get(store.current),
     behind = link && link.written !== projectText();
-  $('psave').textContent = !ok ? 'Not saved' : behind ? 'File not saved' : project() ? 'Saved' : '';
+  const typed = hasDrafts(store.current);
+  $('psave').textContent = !ok
+    ? 'Not saved'
+    : typed
+      ? 'Code not saved'
+      : behind
+        ? 'File not saved'
+        : project()
+          ? 'Saved'
+          : '';
   $('psave').classList.toggle('bad', !ok);
   $('psave').title = !ok
     ? 'Storage is full or blocked. Export the project to keep it.'
@@ -127,7 +136,7 @@ function leaveBoard() {
 // a new board arrives (demo, import, generator, New): work someone has touched is kept as its own project
 function startDoc(d, name, scratch) {
   const cur = project();
-  if (cur && !cur.scratch) {
+  if (cur && (!cur.scratch || hasDrafts(store.current))) {
     store.current = newId(store);
     past = [];
     future = [];

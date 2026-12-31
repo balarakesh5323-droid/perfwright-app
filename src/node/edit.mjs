@@ -541,7 +541,7 @@ export const OPS = {
     s.doc = done(labelPin(s.doc, pinId(s, op.pin), op.text), 'That pin cannot take the label');
   },
   tidy_schematic: s => {
-    s.doc = tidySheet(s.doc);
+    s.doc = tidySheet(s.doc, s.cat);
   },
   mark_built: (s, op) => {
     const keys = guide(s.doc, s.cat).steps.map(step => step.key),

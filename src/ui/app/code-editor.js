@@ -66,6 +66,7 @@ function runSketch() {
       );
     const sketch = read(program(), languageName(), codeFiles());
     stopped = false;
+    lastDone = lastHalt = false; // or a second run that finishes at once still reads Running
     codeWarnings = sketch.warnings;
     code = { name: 'Your sketch', sketch, source: codeStamp(), ref: brain().ref, Run: Run(), language: languageName() };
     simOn = true;
@@ -92,7 +93,6 @@ function drawBoards() {
 }
 function pickBoard(ref) {
   if (ref === brain()?.ref) return;
-  clearTimeout(rerun);
   clearTimeout(saveSoon);
   save();
   codeRef = ref;
@@ -120,7 +120,7 @@ function openCode(ref) {
     const { starter, blank } = language();
     setSketch(starter().text || blank);
   }
-  showText(program());
+  showText(shownText());
   drawCode();
   if (!zoomed) render();
   $('csrc').focus({ preventScroll: true });
@@ -178,19 +178,25 @@ function drawCode() {
   $('cpause').disabled = !running;
   $('cstep').disabled = !running;
   $('cstop').disabled = !running;
+  const unsavedHere = [mainName(languageName()), ...Object.keys(codeFiles())].some((name, i) => dirty(i ? name : ''));
+  $('csave').hidden = !dirty(codeFile);
   $('cstate').textContent = codeError
     ? 'Has an error'
     : !running
-      ? 'Not running'
+      ? unsavedHere
+        ? 'Not saved'
+        : 'Not running'
       : !halted && heldUnit()
         ? `Stopped: ${heldUnit().ref} is paused`
         : halted
           ? `Paused at ${lineText(nano.line, codeFiles())}${nano.fn.name === 'main' ? '' : ` in ${nano.fn.name}()`}`
-          : stale
-            ? 'Changed. Run it to try the new version'
-            : nano.finished
-              ? 'Finished. The pins stay as they are'
-              : `Running${memory?.(code.sketch) ?? ''}`;
+          : unsavedHere
+            ? 'Not saved. Run uses the saved code'
+            : stale
+              ? 'Saved. Run it to try the new version'
+              : nano.finished
+                ? 'Finished. The pins stay as they are'
+                : `Running${memory?.(code.sketch) ?? ''}`;
   $('cstate').title = $('cstate').textContent; // a narrow editor cuts it short
   for (const b of $('code').querySelectorAll('[data-side]')) b.classList.toggle('on', b.dataset.side === codeSide);
   // beside the editor the variables are always on screen, so their tab is not needed
@@ -340,6 +346,7 @@ function codeAct(k) {
     else nano.pause();
     simOn = true;
   }
+  if (k === 'write') return saveCode();
   if (k === 'save') {
     if (window.__TAURI__)
       return window.__TAURI__.core
@@ -367,6 +374,7 @@ function codeAct(k) {
     if (s.error) return toast(s.error, true);
     showFile('');
     typeCode(s.text, true);
+    saveCode(false);
     runSketch();
     return;
   }
@@ -384,28 +392,26 @@ function typeCode(text, all) {
 }
 function edited() {
   deleting = '';
-  setSketch($('csrc').value);
+  setDraft($('csrc').value);
   if (codeError) codeError = null;
   const last = shownBase() + $('csrc').value.split('\n').length;
   for (const b of [...breaks])
     if (placeOf(b, codeFiles()).file === (codeFile || undefined) && b > last) breaks.delete(b);
   drawCode();
-  clearTimeout(rerun);
-  rerun = setTimeout(applyEdit, 700);
 }
-// A circuit that is running takes up the new text by itself. A half-typed line does not stop it.
-let rerun = 0;
+// Saved text is checked, and a circuit that is running takes it up. Nothing is checked while it is typed.
 function applyEdit() {
-  if (tab !== 'sim' || !simOn || nano?.paused || !brain() || code?.source === codeStamp()) return;
+  if (!brain()) return;
   try {
-    language().read(program(), languageName(), codeFiles());
+    codeWarnings = language().read(program(), languageName(), codeFiles()).warnings;
   } catch (e) {
     if (e.line === undefined) throw e;
-    $('cstate').textContent = `Not running yet. ${atLine(e.line)}: ${e.message}`;
-    $('cstate').title = $('cstate').textContent;
+    codeWarnings = [{ line: e.line, text: e.message }];
+    drawCode();
     return;
   }
-  runSketch();
+  if (tab === 'sim' && simOn && !nano?.paused && code?.source !== codeStamp()) runSketch();
+  else drawCode();
 }
 $('csrc').addEventListener('input', edited);
 $('csrc').addEventListener('scroll', scrollCode);
@@ -444,8 +450,45 @@ $('csrc').addEventListener('keydown', e => {
     typeCode(text);
     t.setSelectionRange(selA, selB);
   };
-  const pair = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'", '`': '`' }[e.key];
-  if (pair && from !== to && !mod) {
+  const pairs = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'", '`': '`' },
+    pair = pairs[e.key],
+    before = t.value[from - 1] || '',
+    after = t.value[from] || '',
+    quote = e.key === '"' || e.key === "'";
+  // as in other editors: a closing character that is already there is stepped over, and an opening one brings its
+  // partner when nothing it would swallow follows. A quote after a word (don't) or a backslash stays single.
+  if (from === to && !mod && /^[)\]}"']$/.test(e.key) && after === e.key) {
+    e.preventDefault();
+    t.setSelectionRange(from + 1, from + 1);
+    closeOffer();
+  } else if (
+    pair &&
+    e.key !== '`' &&
+    from === to &&
+    !mod &&
+    /^[\s)\]},;:]?$/.test(after) &&
+    !(
+      quote &&
+      (before === e.key || before === '\\' || (/\w/.test(before) && !/\b[rbf]{1,2}$/i.test(t.value.slice(0, from))))
+    )
+  ) {
+    e.preventDefault();
+    put(from, from, e.key + pair, from + 1);
+    openOffer(false); // the pins a function wants, or the file an #include names
+  } else if (e.key === 'Backspace' && from === to && !mod && after && pairs[before] === after) {
+    e.preventDefault();
+    put(from - 1, from + 1, '', from - 1);
+    return; // or the indent rule below would take more
+  } else if (e.key === 'Home' && !mod && !e.altKey) {
+    // first to the start of the text on the line, then to the margin
+    e.preventDefault();
+    const text = start + /^[ \t]*/.exec(t.value.slice(start))[0].length,
+      back = t.selectionDirection === 'backward',
+      head = back ? from : to,
+      at = head === text ? start : text,
+      anchor = e.shiftKey ? (back ? to : from) : at;
+    t.setSelectionRange(Math.min(at, anchor), Math.max(at, anchor), at < anchor ? 'backward' : 'forward');
+  } else if (pair && from !== to && !mod) {
     // a bracket or a quote typed over a selection goes round it
     e.preventDefault();
     put(from, to, e.key + t.value.slice(from, to) + pair, from + 1, to + 1);

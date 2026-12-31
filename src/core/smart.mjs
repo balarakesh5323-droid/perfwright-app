@@ -12,6 +12,7 @@ import {
   partMatches,
   overlap,
   hanging,
+  keepManual,
 } from './doc.mjs';
 import { route } from './route.mjs';
 import { artBox, roomRect } from './art.mjs';
@@ -62,7 +63,8 @@ const clash = (a, b) => {
   const k = kind(a) + kind(b);
   return ['OO', 'OP', 'PO', 'OG', 'GO', 'PG', 'GP'].includes(k);
 };
-// pins one hole apart are joined, unless that would fight or short the new part
+// an unwired pin one hole from another is joined to it, unless that would fight or short the part.
+// A wired pin is left alone: moving a part must not change the circuit.
 export function links(doc, cat, part) {
   // neighbours along a strip are never placed that close, and on a breadboard the holes are not joined that way
   if (doc.board.strip || doc.board.bread) return [];
@@ -70,11 +72,11 @@ export function links(doc, cat, part) {
     out = [];
   const nets = netMap(doc),
     used = new Set(); // one lead per net, or a two-lead part ends up shorted
-  for (const a of pinHoles(part, cat))
+  for (const a of pinHoles(part, cat).filter(p => !nets.has(p.id)))
     for (const b of others) {
       if (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) !== 1) continue;
       const to = nets.get(b.id) || b.id;
-      if (clash(a.role, b.role) || used.has(to)) continue;
+      if (a.role === 'nc' || b.role === 'nc' || clash(a.role, b.role) || used.has(to)) continue;
       if (!out.some(l => l.a === a.id)) {
         out.push({ a: a.id, b: b.id, from: [a.x, a.y], to: [b.x, b.y] });
         used.add(to);
@@ -109,9 +111,9 @@ export function snap(doc, cat, id, x, y, rot = 0, ref = '?', taken, clear) {
 
 // Where a part that was put at (x, y) by hand ends up: there, over the edge or not, unless that place is taken or a pin
 // next to it would join up.
-export function settle(doc, cat, id, x, y, rot = 0, ref = '?') {
+export function settle(doc, cat, id, x, y, rot = 0, ref = '?', join = true) {
   const near = snap(doc, cat, id, x, y, rot, ref);
-  if (near && Math.hypot(near.x - x, near.y - y) <= 2 && links(doc, cat, near).length) return near;
+  if (join && near && Math.hypot(near.x - x, near.y - y) <= 2 && links(doc, cat, near).length) return near;
   const there = { ref, id, x, y, rot };
   return fits(doc, cat, there) ? there : near;
 }
@@ -410,6 +412,33 @@ export function rewire(doc, cat, profile) {
   return { doc: withRoutes(doc, r.routes), failed: r.failed };
 }
 
+// The copper after parts have moved from where they were in `before`. Ends of hand-laid wires go along with
+// their pins. A board that was routed, or with Auto on, is routed again in the chosen style; the router takes
+// jumpers where bridges cannot get through.
+export function follow(before, after, cat, { auto, profile } = {}) {
+  const moved = new Map(), // old hole -> new hole, or null when the pin is gone
+    was = new Map(before.parts.map(p => [p.ref, p]));
+  for (const p of after.parts) {
+    const o = was.get(p.ref);
+    if (!o || (o.x === p.x && o.y === p.y && (o.rot || 0) === (p.rot || 0))) continue;
+    const now = new Map(pinHoles(p, cat).map(h => [h.id, [h.x, h.y]]));
+    for (const h of pinHoles(o, cat)) moved.set(h.x + ',' + h.y, now.get(h.id) || null);
+  }
+  const at = q => moved.get(String(q)) || q,
+    again = auto || [before.routes.traces, before.routes.wires].some(list => list.some(c => !c.manual)),
+    hand = keepManual(after.routes);
+  const d = {
+    ...after,
+    routes: {
+      ...hand,
+      wires: hand.wires.map(w => ({ ...w, a: at(w.a), b: at(w.b) })),
+      // a bridge drawn by hand cannot stretch; where one of its pins left, the router has to lay it again
+      traces: again ? hand.traces.filter(t => !t.cells.some(q => moved.has(String(q)))) : hand.traces,
+    },
+  };
+  return again ? rewire(d, cat, profile).doc : d;
+}
+
 // drop, enlarging the board in steps when the part does not fit
 export function dropGrow(doc, cat, id, x, y, rot = 0, opts = {}) {
   let d = doc,
@@ -424,11 +453,11 @@ export function dropGrow(doc, cat, id, x, y, rot = 0, opts = {}) {
 }
 
 // the whole drop: snap, place, connect touching pins, complete, route
-export function drop(doc, cat, id, x, y, rot = 0, { auto = true, value, profile, aimed } = {}) {
+export function drop(doc, cat, id, x, y, rot = 0, { auto = true, value, profile, aimed, join = true } = {}) {
   if (doc.board.strip) rot = stripRot(cat.get(id), rot);
   if (doc.board.bread) rot = breadRot(cat.get(id), rot);
   // keep out from under what other parts are drawn as, unless that would send this one far away
-  const there = aimed && settle(doc, cat, id, x, y, rot),
+  const there = aimed && settle(doc, cat, id, x, y, rot, '?', join),
     clear = snap(doc, cat, id, x, y, rot, '?', undefined, true),
     spot =
       there && there.x === x && there.y === y
@@ -445,7 +474,7 @@ export function drop(doc, cat, id, x, y, rot = 0, { auto = true, value, profile,
   if (hung) added.push(`${ref} hangs past the board edge`);
   if (d.board.strip && own.some(a => own.some(b => a.y === b.y && b.x - a.x === 1)))
     added.push(`${ref} has pins side by side on one strip: Route marks where to cut between them with a knife`);
-  for (const l of links(d, cat, d.parts.at(-1))) {
+  for (const l of join ? links(d, cat, d.parts.at(-1)) : []) {
     d = connect(d, l.a.replace('?', ref), l.b);
     added.push(`${l.a.replace('?', ref)} joined to ${l.b}`);
   }

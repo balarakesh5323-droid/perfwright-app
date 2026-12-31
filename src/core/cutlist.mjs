@@ -38,10 +38,23 @@ const owner = (d, wire) => wire && (d.nets.find(n => n.name === wire.net) ?? wir
 export function setWireColour(doc, index, name) {
   const d = clone(doc),
     on = owner(d, d.routes.wires[index]);
-  if (!on || (name && !WIRE_COLOURS[name])) return doc;
+  return paint(doc, d, on, name);
+}
+// the same for a net that has only flying leads, so no jumper to pick it from
+export function setNetColour(doc, net, name) {
+  const d = clone(doc);
+  return paint(
+    doc,
+    d,
+    d.nets.find(n => n.name === net),
+    name,
+  );
+}
+function paint(before, after, on, name) {
+  if (!on || (name && !WIRE_COLOURS[name])) return before;
   if (name) on.colour = name;
   else delete on.colour;
-  return d;
+  return after;
 }
 // Amps a short piece of hook-up wire in free air can carry, by AWG: the "chassis wiring" column of
 // powerstream.com/Wire_Size.htm, the most lenient of the usual tables, so that a warning is never early.

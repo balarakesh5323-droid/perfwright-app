@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { cutList, newDoc, parseProject, setWireColour } from '../src/core/index.mjs';
-import { changeNote, chosenColour, connect, lockWire, renameNet } from '../src/core/index.mjs';
+import { changeNote, chosenColour, connect, lockWire, renameNet, setNetColour } from '../src/core/index.mjs';
 import { wireColour } from '../src/core/cutlist.mjs';
 import { extract, insertBlock } from '../src/core/group.mjs';
 import { cat as catalog } from './helpers.mjs';
@@ -79,4 +79,13 @@ test('a saved block brings the colour of its nets', () => {
   doc.parts = ['R1', 'R2'].map((ref, i) => ({ ref, id: 'res-eighth', x: 2, y: 2 + 3 * i, rot: 0 }));
   const put = insertBlock(newDoc(), catalog, extract(doc, catalog, ['R1', 'R2']), 5, 5);
   assert.deepEqual([put.doc.nets[0].colour, put.doc.nets[0].amps], ['blue', 0.1]);
+});
+
+test('a net with only flying leads can be given a colour and lose it again', () => {
+  const start = board(),
+    doc = setNetColour(start, 'N1', 'violet');
+  assert.equal(wireColour(doc, 'N1').name, 'violet');
+  assert.deepEqual(setNetColour(doc, 'N1', null), start);
+  assert.equal(setNetColour(start, 'N1', 'pink'), start);
+  assert.equal(setNetColour(start, 'nothing', 'red'), start);
 });

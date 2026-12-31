@@ -94,7 +94,7 @@ function drawSheetTools() {
       !(selected || sheetSel?.label || sheetSel?.wire !== undefined),
     ) +
     (sheetSel?.label ? button('data-sheet-do="dropnet"', 'trash-2', `Remove every ${netOfSel()} label`, false) : '') +
-    button('data-sheet-do="tidy"', 'layout-grid', 'Arrange automatically', false, !doc.sheet?.symbols) +
+    button('data-sheet-do="tidy"', 'layout-grid', 'Tidy up', false, doc.parts.length < 2) +
     '</div>';
 }
 const sheetHint = () =>
@@ -305,8 +305,10 @@ $('sheettools').onclick = e => {
   const { sheetTool: tool, sheetDo: what } = b.dataset;
   if (tool) setSheetTool(tool);
   else if (what === 'turn') turnSelected();
-  else if (what === 'tidy') commit(tidySheet(doc));
-  else if (what === 'dropnet')
+  else if (what === 'tidy') {
+    commit(tidySheet(doc, cat));
+    sheetZoom('0'); // the new places may be wider than the old view
+  } else if (what === 'dropnet')
     removeNets(
       doc.nets.filter(n => n.name === netOfSel()),
       'nets',

@@ -724,6 +724,7 @@ with sync_playwright() as p:
     pg.screenshot(path=str(root / "dist" / "code.png"))
     sk = "int n = 0;\nvoid setup() {\n  Serial.begin(9600);\n  pinMode(7, OUTPUT);\n}\nvoid loop() {\n  n++;\n  Serial.println(n);\n  delay(100);\n}\n"
     pg.fill("#csrc", sk)
+    pg.press("#csrc", "Control+s")
     pg.press("#csrc", "Control+Enter")
     pg.wait_for_function("document.querySelector('#cserial').textContent.includes('3')", timeout=10000)
     check("typed code runs and prints", pg.inner_text("#cserial").startswith("1"))
@@ -741,10 +742,12 @@ with sync_playwright() as p:
     pg.click('#cgut [data-l="8"]')
     pg.click("#cpause")
     pg.fill("#csrc", sk.replace("n++;", "n++"))
+    pg.press("#csrc", "Control+s")
     pg.click("#crun")
     check("a mistake is explained", "Line 7" in pg.inner_text("#cmsg") and "semicolon" in pg.inner_text("#cmsg"))
     pg.screenshot(path=str(root / "dist" / "mistake.png"))
     pg.fill("#csrc", sk)
+    pg.press("#csrc", "Control+s")
     pg.click('#modes [data-mode="design"]')
     check("the editor closes with Simulate", pg.locator("#code").is_hidden())
     check("the sketch is saved with the project", pg.evaluate("Object.values(window.__pw.doc.programs)[0].includes('n++;')"))
@@ -827,6 +830,7 @@ with sync_playwright() as p:
     pg.click('[data-code="edit"]')
     wave = 'void setup() { Serial.begin(115200); }\nvoid loop() { Serial.print("sin:"); Serial.print(sin(millis() / 100.0)); Serial.print(" ramp:"); Serial.println(millis() % 500 / 500.0); delay(10); }\n'
     pg.fill("#csrc", wave)
+    pg.press("#csrc", "Control+s")
     pg.press("#csrc", "Control+Enter")
     pg.click('[data-side="plot"]')
     pg.wait_for_function("document.querySelector('#cplotkey').textContent.includes('ramp')", timeout=10000)
@@ -1047,6 +1051,7 @@ with sync_playwright() as p:
     pg.click('#modes [data-mode="simulate"]')
     pg.click('[data-code="edit"]')
     check("the sketch uses the library of the sensor", "Adafruit_BME280 sensorM2" in pg.input_value("#csrc"))
+    pg.press("#csrc", "Control+s")
     pg.press("#csrc", "Control+Enter")
     pg.wait_for_function("document.querySelector('#cserial')?.textContent.includes('humidity 45')", timeout=30000)
     slide = "() => { const s = document.querySelector('[data-sense=\"M2:humidity\"]'); s.value = 80; s.dispatchEvent(new Event('input', { bubbles: true })); return [s.nextElementSibling.value, s.nextElementSibling.nextElementSibling.textContent].join(' '); }"
@@ -1060,6 +1065,7 @@ with sync_playwright() as p:
     pg.click('#modes [data-mode="simulate"]')
     if pg.locator('[data-code="edit"]').count():
         pg.click('[data-code="edit"]')
+    pg.press("#csrc", "Control+s")
     pg.press("#csrc", "Control+Enter")
     pg.wait_for_function("document.querySelector('#cserial')?.textContent.includes('temperature 21.00')", timeout=30000)
     check("a DHT22 is read through its library", True)
@@ -1082,6 +1088,7 @@ with sync_playwright() as p:
         pg.click('#modes [data-mode="simulate"]')
         if pg.locator('[data-code="edit"]').count():
             pg.click('[data-code="edit"]')
+        pg.press("#csrc", "Control+s")
         pg.press("#csrc", "Control+Enter")
 
     simulate("LCD 1602 with Arduino")
@@ -1094,8 +1101,9 @@ with sync_playwright() as p:
     pg.wait_for_function("window.__pw.displays[0].device.lines()[0].startsWith('Hello')", timeout=30000)
     check("the contrast trimmer fades and brings back the letters", True)
     pg.fill("#csrc", pg.input_value("#csrc").replace("Hello", "Edited"))
+    pg.press("#csrc", "Control+s")
     pg.wait_for_function("window.__pw.displays[0]?.device.lines()[0].startsWith('Edited')", timeout=30000)
-    check("an edited text reaches the screen without pressing Run", True)
+    check("a saved text reaches the screen without pressing Run", True)
     pg.click("#vsch")
     pg.wait_for_timeout(300)  # a few frames of the running simulation
     check("the schematic has no board overlay on it", pg.locator("#stage #ov").count() == 0)
@@ -1109,9 +1117,11 @@ with sync_playwright() as p:
     before = pg.input_value("#csrc")
     pg.fill("#csrc", before.replace('"Edited', '"Half'))
     pg.fill("#csrc", before.replace('"Edited', 'Half'))
-    pg.wait_for_function("document.querySelector('#cstate').textContent.startsWith('Not running yet')", timeout=15000)
-    check("a half-typed line leaves the old program running", pg.evaluate("window.__pw.displays[0].device.lines()[0].startsWith('Edited')"))
+    pg.press("#csrc", "Control+s")
+    pg.wait_for_selector("#cmsg button.warn", timeout=15000)
+    check("a saved mistake leaves the old program running", pg.evaluate("window.__pw.displays[0].device.lines()[0].startsWith('Edited')"))
     pg.fill("#csrc", before)
+    pg.press("#csrc", "Control+s")
     pg.screenshot(path=str(root / "dist" / "lcd.png"))
     pg.evaluate(
         """() => { const d = structuredClone(window.__pw.doc);
@@ -2090,6 +2100,7 @@ with sync_playwright() as p:
 
     ctx, at_bench = bench_page(fake_serial, height=1000)
     at_bench.fill("#csrc", program)
+    at_bench.press("#csrc", "Control+s")
     at_bench.click("#crun")
     at_bench.wait_for_function("document.querySelector('#cstate').textContent.includes('Finished')")
     check("the live bench is marked experimental", "experimental" in at_bench.inner_text("#cbench"))

@@ -185,6 +185,8 @@ export function svg(
       );
     });
   };
+  // a lead takes clicks along its length, but a part or a pad over it comes first
+  o.push(band?.under || '');
   if (bottom) wires();
   if (!bottom) {
     for (const p of doc.parts) {
@@ -375,6 +377,7 @@ function caseBand(doc, cat, cell, X, Y, W, H) {
   }
   const n = v => +v.toFixed(1),
     lines = [],
+    grips = [], // under pads and cards, so a lead never takes a click meant for them
     boxes = cards.map(({ part, def, title, width, x, y }) => {
       const step = width / def.pins.length;
       const lugs = def.pins.map((pin, i) => {
@@ -386,6 +389,10 @@ function caseBand(doc, cat, cell, X, Y, W, H) {
           const [ax, ay] = [X(lead.pad[0]), Y(lead.pad[1])],
             path = `M${n(ax)} ${n(ay)}C${n(ax)} ${n(Math.max(ay, H) + cell)} ${n(px)} ${n(py - cell * 3.5)} ${n(px)} ${n(py)}`,
             look = 'fill="none" stroke-linecap="round" pointer-events="none"';
+          if (lead.net)
+            grips.push(
+              `<path d="${path}" data-lead="${esc(lead.net)}" fill="none" stroke="transparent" stroke-width="${cell * 0.6}" pointer-events="stroke"><title>Lead of ${id}, net ${esc(lead.net)}</title></path>`,
+            );
           lines.push(
             `<path d="${path}" ${look} stroke="#c9d3df" stroke-opacity=".55" stroke-width="${cell * 0.24}"/><path class="lead" d="${path}" ${look} stroke="${lead.colour.hex}" stroke-width="${cell * 0.15}"/>`,
           );
@@ -398,6 +405,7 @@ function caseBand(doc, cat, cell, X, Y, W, H) {
   const height = cell * 3 + (row + 1) * (tall + cell * 1.4);
   return {
     height,
+    under: grips.join(''),
     // the boxes first, so leads run over them and end on their lugs
     svg: `<g class="tray"><text x="${gap}" y="${n(H + cell * 1.3)}" font-size="${n(fs)}" font-family="Plex Mono, monospace" fill="currentColor">On the case</text>${boxes.join('')}${lines.join('')}</g>`,
   };

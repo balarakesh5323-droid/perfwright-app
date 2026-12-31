@@ -176,9 +176,12 @@ if (window.__TAURI__) {
   window.perfPending = () => openPending();
   window.perfMenu = id => {
     if (id === 'open') openDialog();
+    else if (id === 'save' && codeOpen && tab === 'sim') saveCode();
     else if (id === 'save') saveProject();
-    else if (id === 'save-as') saveProject(true);
-    else if (id === 'update') checkForUpdate(true);
+    else if (id === 'save-as') {
+      if (codeOpen) saveCode();
+      saveProject(true);
+    } else if (id === 'update') checkForUpdate(true);
     else if (id.startsWith('export-')) exportAs(id.slice(7));
     else if (id.startsWith('tab-')) {
       if (codeOpen) closeCode();

@@ -48,11 +48,12 @@ const commitWired = d => {
   d = withNewLeads(doc, d, cat); // the pads have to be there before anything is routed to them
   commit(auto ? rewire(d, cat, $('profile').value).doc : d);
 };
-// Parts have moved, so only copper laid by hand can stay.
-function commitMoved(d) {
-  d.routes = handOnly(d);
-  commitWired(d);
+// Parts have moved: the wires go with them (see follow).
+function followed(d) {
+  useParts(cat, d);
+  return follow(doc, withNewLeads(doc, d, cat), cat, { auto, profile: $('profile').value });
 }
+const commitMoved = d => commit(followed(d));
 const handOnly = d => keepManual(d.routes);
 // undo is for the board; the sketch and the meter readings have a life of their own
 const keepText = d => {
@@ -203,13 +204,34 @@ $('tools').onclick = e => {
   if (b) setTool(b.dataset.tool);
 };
 
+// Whether a part put one hole from a pin is connected to it. Alt held down keeps it apart this once.
+let join = true,
+  apart = false;
+const joinNow = () => join && !apart;
+for (const type of ['pointerdown', 'pointermove', 'pointerup', 'keydown', 'keyup'])
+  addEventListener(type, e => (apart = e.altKey), true);
 let auto = false;
 try {
   auto = localStorage.getItem('perfwright-auto') === '1';
+  join = localStorage.getItem('perfwright-join') !== '0';
 } catch {}
 const showAuto = () => {
   $('auto').classList.toggle('on', auto);
   $('auto').setAttribute('aria-pressed', auto);
+  $('join').classList.toggle('on', join);
+  $('join').setAttribute('aria-pressed', join);
+};
+$('join').onclick = () => {
+  join = !join;
+  try {
+    localStorage.setItem('perfwright-join', join ? '1' : '0');
+  } catch {}
+  showAuto();
+  toast(
+    join
+      ? 'Pins one hole apart are joined. Hold Alt to keep them apart once.'
+      : 'Parts are no longer joined by touching.',
+  );
 };
 $('auto').onclick = () => {
   auto = !auto;
@@ -227,6 +249,7 @@ function place(id, x, y) {
   const r = (auto ? dropGrow : drop)(board, cat, id, x, y, armedRot, {
     auto,
     aimed: true,
+    join: joinNow(),
     profile: $('profile').value,
   });
   if (r.error) {

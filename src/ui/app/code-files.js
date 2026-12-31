@@ -11,7 +11,51 @@ function otherFiles() {
   delete all[codeFile || main];
   return all;
 }
-const shownText = () => (codeFile ? (codeFiles()[codeFile] ?? '') : program());
+// What is typed and not yet saved, by project, board and file. The project holds the saved text, which is what runs.
+// Kept in the browser too, so closing the window never loses it.
+const DRAFTS_KEY = 'perfwright-drafts';
+let drafts = new Map();
+try {
+  drafts = new Map(JSON.parse(localStorage.getItem(DRAFTS_KEY)) ?? []);
+} catch {}
+const draftKey = (file = codeFile, ref = brain()?.ref) => JSON.stringify([store.current, ref, file]);
+const dirty = (file, ref) => drafts.has(draftKey(file, ref));
+const hasDrafts = id =>
+  [...drafts.keys()].some(key => (id ? JSON.parse(key)[0] === id : store.items[JSON.parse(key)[0]]));
+const savedText = () => (codeFile ? (codeFiles()[codeFile] ?? '') : program());
+const shownText = () => drafts.get(draftKey()) ?? savedText();
+function keepDrafts() {
+  try {
+    localStorage.setItem(DRAFTS_KEY, JSON.stringify([...drafts]));
+  } catch {} // the warning on leaving still holds the text
+}
+function setDraft(text, key = draftKey()) {
+  const was = drafts.has(key);
+  if (text === undefined || text === savedText()) drafts.delete(key);
+  else drafts.set(key, text);
+  keepDrafts();
+  if (was !== drafts.has(key)) {
+    drawCodeFiles();
+    drawFiles();
+    showProject();
+  }
+}
+// Ctrl+S in the editor: the file takes the text, and a running board takes up what was saved
+function saveCode(check = true) {
+  const key = draftKey(),
+    text = drafts.get(key);
+  if (text === undefined) return;
+  drafts.delete(key);
+  keepDrafts();
+  setSketch(text);
+  clearTimeout(saveSoon);
+  codeError = null;
+  save();
+  drawCodeFiles();
+  drawFiles();
+  if (check) applyEdit();
+  if (fileLinks.get(store.current)) saveProject();
+}
 // line numbers that run, stop and go wrong say which file they are in
 const shownBase = () => (codeFile ? lineBase(codeFiles(), codeFile) : 0);
 const atLine = line => {
@@ -68,7 +112,11 @@ function nameFile(name) {
   if (taken) return toast(`There is already a file named ${taken}.`, true);
   if (!naming && Object.keys(mine).length >= MOST_FILES)
     return toast(`A board can have ${MOST_FILES} extra files.`, true);
-  const text = naming ? mine[naming] : /\.(h|hpp)$/.test(name) ? '#pragma once\n' : '';
+  const text = naming ? mine[naming] : /\.(h|hpp)$/.test(name) ? '#pragma once\n' : '',
+    draft = naming ? drafts.get(draftKey(naming)) : undefined;
+  if (naming) drafts.delete(draftKey(naming));
+  if (draft !== undefined) drafts.set(draftKey(name), draft);
+  keepDrafts();
   delete mine[naming];
   mine[name] = text;
   const added = !naming;
@@ -113,7 +161,18 @@ function openedFile(name, text) {
   if (tab !== null) showFile(tab);
   else if (/\.(ino|py)$/i.test(name)) showFile('');
   typeCode(text, true);
+  saveCode(false);
   runSketch();
+}
+// From a menu: the box for the name, or the armed Delete button. Later, because the click on the menu would take
+// either back.
+const newFileFor = ref =>
+  actOnFile(ref, '', () => ((naming = ''), drawCodeFiles(), $('cfiles').querySelector('input').select()));
+function actOnFile(ref, name, act) {
+  pickBoard(ref);
+  showFile(name);
+  render();
+  setTimeout(act);
 }
 function deleteFile() {
   if (deleting !== codeFile) {
@@ -122,6 +181,7 @@ function deleteFile() {
   }
   const mine = { ...codeFiles() };
   delete mine[codeFile];
+  setDraft(undefined);
   changeFiles(mine);
   showFile('');
   applyEdit();
@@ -131,7 +191,7 @@ function drawCodeFiles() {
   const bar = $('cfiles'),
     names = Object.keys(codeFiles()).sort(),
     tab = (name, text) =>
-      `<button data-file="${esc(name)}"${name === codeFile ? ' class="on"' : ''}>${esc(text)}</button>`;
+      `<button data-file="${esc(name)}"${name === codeFile ? ' class="on"' : ''}${dirty(name) ? ' title="Not saved. Ctrl+S saves it"' : ''}>${esc(text)}${dirty(name) ? '<b class="unsaved">*</b>' : ''}</button>`;
   const html =
     tab('', mainName(languageName())) +
     names.map(name => tab(name, name)).join('') +

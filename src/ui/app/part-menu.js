@@ -99,17 +99,26 @@ function copperMenu(at, run) {
   else openMenu(at, 'Solder trace', [remove]);
 }
 // the insulation colour of the jumper that was clicked, and of the others on its net
-function wireMenu(ev, index, remove) {
-  const wire = doc.routes.wires[index],
-    now = chosenColour(doc, wire);
-  const pick = (text, name, swatch) => ({
-    ...entry(text, '', () => commit(setWireColour(doc, index, name)), '', now === name),
-    swatch,
-  });
-  openMenu(ev, wire.net ? `Wire colour, net ${wire.net}` : 'Wire colour', [
+const colourEntries = (now, set) => {
+  const pick = (text, name, swatch) => ({ ...entry(text, '', () => commit(set(name)), '', now === name), swatch });
+  return [
     pick('Usual colour', null),
     '-',
     ...Object.entries(WIRE_COLOURS).map(([name, hex]) => pick(name[0].toUpperCase() + name.slice(1), name, hex)),
+  ];
+};
+// a lead to a part off the board takes the colour of its net, like the jumpers on it
+function leadMenu(ev, net) {
+  openMenu(
+    ev,
+    `Wire colour, net ${net}`,
+    colourEntries(chosenColour(doc, { net }), name => setNetColour(doc, net, name)),
+  );
+}
+function wireMenu(ev, index, remove) {
+  const wire = doc.routes.wires[index];
+  openMenu(ev, wire.net ? `Wire colour, net ${wire.net}` : 'Wire colour', [
+    ...colourEntries(chosenColour(doc, wire), name => setWireColour(doc, index, name)),
     '-',
     entry(wire.locked ? 'Unlock wire' : 'Lock wire', wire.locked ? 'lock-open' : 'lock', () =>
       commit(lockWire(doc, index, !wire.locked)),
@@ -221,7 +230,13 @@ function boardMenu(at) {
           entry('Remove all wires', 'eraser', removeWires),
         ]
       : []),
-    ...(brain() ? [entry(`Write ${language().title}`, 'square-code', () => openCode())] : []),
+    ...(brain()
+      ? [
+          modeNow() === 'code'
+            ? entry('New code file', 'plus', () => newFileFor(brain().ref))
+            : entry(`Write ${language().title}`, 'square-code', () => openCode()),
+        ]
+      : []),
     '-',
     entry('Component side', 'cpu', clickOn('vtop'), '', view === 'top'),
     entry('Solder side', 'flip-horizontal-2', clickOn('vbot'), '', view === 'bottom'),
@@ -229,6 +244,8 @@ function boardMenu(at) {
     entry('3D view', 'box', show3d),
     ...(flat ? [entry('Measure a distance', 'ruler', startMeasure)] : []),
     ...(flat ? [entry('Copy a picture', 'copy', copyPicture)] : []),
+    '-',
+    entry('Join touching pins', 'link', clickOn('join'), '', $('join').getAttribute('aria-pressed') === 'true'),
     '-',
     entry('Zoom in', 'zoom-in', zoomTo('+')),
     entry('Zoom out', 'zoom-out', zoomTo('-')),

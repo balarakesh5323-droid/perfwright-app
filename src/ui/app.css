@@ -657,6 +657,14 @@ header,
   outline: 2px solid var(--info);
   outline-offset: 1px;
 }
+/* a box round a bent wire covers half the sheet: light up its line instead */
+#stage .sheet [data-wire]:focus-visible {
+  outline: none;
+}
+#stage .sheet [data-wire]:focus-visible polyline:first-child {
+  stroke: var(--info);
+  stroke-width: 3.2;
+}
 @media (pointer: coarse) {
   #stage .sheet [data-pin-of] {
     r: 13px;
@@ -1754,6 +1762,7 @@ body.no-steps #flow {
   touch-action: none;
 }
 #code header {
+  container-type: inline-size;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1783,10 +1792,35 @@ body.no-steps #flow {
 #cstate {
   flex: 1;
   color: var(--m);
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   padding-left: 6px;
+}
+#cboard {
+  min-width: 0;
+}
+/* a narrow editor keeps one row: the title goes first, then the status, then the words on the buttons */
+@container (max-width: 860px) {
+  #codetitle {
+    display: none;
+  }
+}
+@container (max-width: 660px) {
+  #cstate {
+    position: absolute;
+    clip-path: inset(50%); /* still read out */
+  }
+  #code header [data-c='starter'] {
+    margin-left: auto;
+  }
+}
+@container (max-width: 500px) {
+  #code header :is(#crun, #cpause) span {
+    position: absolute;
+    clip-path: inset(50%);
+  }
 }
 .cbody {
   flex: 1;
@@ -2920,6 +2954,10 @@ h4 .link {
   #auto .word {
     display: none;
   }
+  /* no room beside Route: on a phone the switch is in the board's menu */
+  #join {
+    display: none;
+  }
   .cbody {
     display: grid;
     grid-template: minmax(0, 62fr) minmax(130px, 38fr) / 32px minmax(0, 1fr); /* room for some output */
@@ -3793,9 +3831,6 @@ body[data-mode='simulate'] #tools {
     height: auto;
     border-top: 0;
   }
-  body[data-mode='code'] #code header {
-    flex-wrap: wrap;
-  }
   body[data-mode='code'] #stage {
     inset: 38px 0 42% calc(100% - var(--preview));
     border-left: 1px solid var(--line);
@@ -4093,4 +4128,10 @@ body[data-mode='simulate'] #tools {
   #tour {
     bottom: 124px;
   }
+}
+
+/* what is typed and not saved yet */
+.unsaved {
+  margin-left: 4px;
+  color: var(--accent);
 }

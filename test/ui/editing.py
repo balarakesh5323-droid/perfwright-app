@@ -128,6 +128,7 @@ typed = page.evaluate(
 check("AltGr brackets are left to the keyboard", typed is True and value() == "ab", repr(value()))
 code.press("Control+a")
 page.keyboard.insert_text("void setup() {}\nvoid loop() {}\n")
+code.press("Control+s")
 page.click("#crun")
 page.wait_for_timeout(400)
 check("Stop is offered while it runs", page.locator("#cstop").is_enabled())

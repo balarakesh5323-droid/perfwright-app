@@ -217,11 +217,95 @@ export function turnSymbol(doc, cat, ref, options) {
   d.sheet.symbols[ref][2] = (d.sheet.symbols[ref][2] + 1) % 4;
   return d;
 }
-// back to the automatic places; wires and labels stay
-export function tidySheet(doc) {
-  if (!doc.sheet?.symbols) return doc;
-  const d = clone(doc);
-  delete d.sheet.symbols;
+// A supply or ground net joins nearly everything, so it says nothing about what belongs beside what
+function isRail(net, doc, cat) {
+  if (isGround(net.name) || isSupply(net.name) || net.pins.length > 6) return true;
+  return net.pins.some(id => {
+    const [ref, n] = id.split('.'),
+      part = doc.parts.find(p => p.ref === ref),
+      role = part && cat.get(part.id).pins.find(p => String(p.n) === n)?.role;
+    return role === 'ground' || role?.startsWith('power');
+  });
+}
+// Places that follow the connections: the part with most pins first, each neighbour on the side of the pin
+// it hangs on and level with it, so that wires are short and cross little. Parts joined by rails only come last.
+export function organise(doc, cat) {
+  const shapes = new Map(doc.parts.map(p => [p.ref, symbolShape(p, cat)])),
+    joins = new Map(doc.parts.map(p => [p.ref, []]));
+  for (const net of doc.nets) {
+    if (isRail(net, doc, cat)) continue;
+    const ends = net.pins.map(id => id.split('.')).filter(([ref]) => shapes.has(ref));
+    for (const [a, an] of ends)
+      for (const [b, bn] of ends) {
+        if (a === b) continue;
+        const pin = (ref, n) => shapes.get(ref).pins.find(p => String(p.n) === n);
+        if (pin(a, an) && pin(b, bn)) joins.get(a).push({ to: b, from: pin(a, an), at: pin(b, bn) });
+      }
+  }
+  const out = {},
+    height = ref => shapes.get(ref).drop,
+    order = doc.parts.map(p => p.ref).sort((a, b) => shapes.get(b).pins.length - shapes.get(a).pins.length),
+    alone = [];
+  let top = TOP;
+  const up = v => Math.ceil(v / SHEET_GRID) * SHEET_GRID;
+  for (const root of order) {
+    if (out[root]) continue;
+    if (!joins.get(root).length) {
+      alone.push(root);
+      continue;
+    }
+    const placed = new Map([[root, { col: 0, y: 0, turns: 0 }]]),
+      columns = new Map([[0, [[-shapes.get(root).middle - 30, height(root)]]]]),
+      queue = [root];
+    while (queue.length) {
+      const ref = queue.shift(),
+        here = placed.get(ref);
+      for (const { to, from, at } of joins.get(ref)) {
+        if (placed.has(to) || out[to]) continue;
+        const shape = shapes.get(to),
+          [px, py] = turnPoint(here.turns, from.x, from.y),
+          // away from the root; straight off it, to the side the pin is on
+          side = here.col ? Math.sign(here.col) : Math.sign(px) || 1,
+          col = here.col + side,
+          // a two-lead part turns its joined lead back towards what it hangs on
+          turns = shape.kind && Math.sign(at.x) === side ? 2 : 0,
+          tall = shape.drop;
+        let y = up(here.y + py - turnPoint(turns, at.x, at.y)[1]);
+        const taken = columns.get(col) || [];
+        const clash = () => taken.find(([t, h]) => y - shape.middle - 30 < t + h && y - shape.middle - 30 + tall > t);
+        for (let hit = clash(); hit; hit = clash()) y = up(hit[0] + hit[1] + shape.middle + 30);
+        taken.push([y - shape.middle - 30, tall]);
+        columns.set(col, taken);
+        placed.set(to, { col, y, turns });
+        queue.push(to);
+      }
+    }
+    const first = Math.min(...[...placed.values()].map(p => p.col)),
+      high = Math.min(...[...placed].map(([ref, p]) => p.y - shapes.get(ref).middle - 30));
+    let bottom = top;
+    for (const [ref, p] of placed) {
+      const y = up(top + p.y - high);
+      out[ref] = [(p.col - first) * CELL_WIDTH + CELL_WIDTH / 2, y, p.turns];
+      bottom = Math.max(bottom, y - shapes.get(ref).middle - 30 + height(ref));
+    }
+    top = up(bottom + 30);
+  }
+  for (let i = 0; i < alone.length; i += 4) {
+    const row = alone.slice(i, i + 4);
+    row.forEach((ref, j) => {
+      out[ref] = [j * CELL_WIDTH + CELL_WIDTH / 2, up(top + 30 + shapes.get(ref).middle), 0];
+    });
+    top = up(top + Math.max(...row.map(height)) + 12);
+  }
+  return out;
+}
+// Arranges the symbols (with no catalogue: back to plain rows). Wires and labels stay.
+export function tidySheet(doc, cat) {
+  if (!cat && !doc.sheet?.symbols) return doc;
+  const d = clone(doc),
+    symbols = cat && organise(doc, cat);
+  d.sheet = { ...d.sheet, symbols };
+  if (!symbols || !Object.keys(symbols).length) delete d.sheet.symbols;
   // corners and free wires were drawn round the old places
   delete d.sheet.stubs;
   if (d.sheet.wires) d.sheet.wires = d.sheet.wires.map(([a, b]) => [a, b]);

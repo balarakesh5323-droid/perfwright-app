@@ -38,7 +38,7 @@ function drawFiles() {
   if (modeNow() !== 'code') return;
   const shown = brain()?.ref;
   const file = (ref, name, text, on) =>
-    `<button data-file="${ref}" data-name="${esc(name)}" class="extra${on ? ' on' : ''}" aria-pressed="${on}">${ic('square-code')}<span>${esc(text)}</span></button>`;
+    `<button data-file="${ref}" data-name="${esc(name)}" class="extra${on ? ' on' : ''}" aria-pressed="${on}">${ic('square-code')}<span>${esc(text)}${dirty(name, ref) ? '<b class="unsaved">*</b>' : ''}</span></button>`;
   $('files').innerHTML = `<h4>${ic('folder-open')}${esc(projectName())}</h4>${brainsOf(doc)
     .map(p => {
       const open = !shutBoards.has(p.ref),
@@ -49,7 +49,7 @@ function drawFiles() {
           .sort()
           .map(name => file(p.ref, name, name, mine && name === codeFile)),
       ];
-      return `<button data-board="${p.ref}" aria-expanded="${open}" title="Right-click to rename">${ic('chevron-right')}${ic(open ? 'folder-open' : 'folder')}<span>${esc(p.name || p.ref)}<small>${esc(cat.get(p.id).name)}</small></span></button>${open ? files.join('') : ''}`;
+      return `<button data-board="${p.ref}" aria-expanded="${open}" title="Right-click for a new file or to rename">${ic('chevron-right')}${ic(open ? 'folder-open' : 'folder')}<span>${esc(p.name || p.ref)}<small>${esc(cat.get(p.id).name)}</small></span></button>${open ? files.join('') : ''}`;
     })
     .join('')}`;
 }
@@ -74,8 +74,22 @@ $('files').onclick = e => {
   render();
 };
 $('files').addEventListener('contextmenu', e => {
-  const ref = e.target.closest('[data-board]')?.dataset.board;
+  const folder = e.target.closest('[data-board]')?.dataset.board,
+    { file, name } = e.target.closest('[data-file]')?.dataset ?? {},
+    ref = folder ?? file ?? brain()?.ref;
   if (!ref) return;
   e.preventDefault();
-  openMenu(e, ref, [entry('Rename', 'pencil', () => ((codeOpen = false), partAction('name', ref)))]);
+  openMenu(e, name || cat.get(doc.parts.find(p => p.ref === ref).id).name, [
+    entry('New file', 'plus', () => newFileFor(ref)),
+    ...(name
+      ? [
+          '-',
+          entry('Rename file', 'pencil', () =>
+            actOnFile(ref, name, () => $('cfiles').querySelector('[data-fileact="rename"]').click()),
+          ),
+          entry('Delete file', 'trash-2', () => actOnFile(ref, name, deleteFile)),
+        ]
+      : []),
+    ...(folder ? [entry('Rename board', 'pencil', () => ((codeOpen = false), partAction('name', ref)))] : []),
+  ]);
 });

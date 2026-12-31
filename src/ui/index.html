@@ -149,6 +149,13 @@
             aria-pressed="false"
           >
             <s data-ic="wand-sparkles"></s><span class="word">Auto</span></button
+          ><button
+            id="join"
+            title="Join pins: a part put one hole from a pin is connected to it. Hold Alt to keep them apart once"
+            aria-label="Join touching pins"
+            aria-pressed="true"
+          >
+            <s data-ic="link"></s></button
           ><button id="route" class="primary"><s data-ic="route"></s>Route</button>
         </div>
 
@@ -219,6 +226,7 @@
             ><button id="cstop" data-c="stop" title="Stop and reset the board">
               <s data-ic="square"></s><span>Stop</span></button
             ><button id="cstep" data-c="step" title="Run one line"><s data-ic="redo-dot"></s><span>Step</span></button
+            ><button id="csave" data-c="write" title="Save this file (Ctrl+S)" hidden>Save</button
             ><small id="cstate" role="status"></small
             ><button
               class="sq"

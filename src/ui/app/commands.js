@@ -97,6 +97,7 @@ function commands(q) {
       run: () => removeNets(doc.nets, 'nets'),
     },
     { group: 'Board', title: 'Auto wiring on or off', icon: 'wand-sparkles', run: clickOn('auto') },
+    { group: 'Board', title: 'Join touching pins on or off', icon: 'link', run: clickOn('join') },
     { group: 'Board', title: 'Undo', icon: 'undo-2', keys: 'Ctrl Z', run: clickOn('undo') },
     { group: 'Board', title: 'Redo', icon: 'redo-2', keys: 'Ctrl Y', run: clickOn('redo') },
     ...(brain()

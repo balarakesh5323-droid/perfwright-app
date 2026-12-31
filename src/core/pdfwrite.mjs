@@ -1,5 +1,5 @@
-// A PDF of A4 pages, each one a JPEG picture with one link on it and its words laid over it unseen, so that they can be
-// selected and searched. Enough for a datasheet, with no library.
+// A PDF of A4 pages for the datasheet export. Each page is a JPEG picture with one link on it and its words laid over it
+// unseen, so that they can be selected and searched. No library.
 const W = 595.28,
   H = 841.89;
 

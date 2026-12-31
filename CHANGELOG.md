@@ -4,8 +4,34 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [3.6.2] - 2026-12-31
+
+### Added
+
+- Wires go with a part you move. A routed board is routed again while you drag, in the chosen style.
+- A chain button beside **Auto** switches off joining pins that are one hole apart. `Alt` skips it once.
+- **Tidy up** in the schematic places connected parts side by side.
+- Code files are saved with `Ctrl` `S`. A `*` marks unsaved files, and the browser asks before closing with one.
+- The code editor closes brackets and quotes, steps over a closing one you type, deletes an empty pair together, and
+  `Home` goes to the start of the text before the margin.
+- Right-click a board or a file in the Code mode list to add, rename or delete a file.
+
+### Changed
+
+- Run uses the saved code, and code is checked when you save it, not while you type.
+
 ### Fixed
 
+- `Ctrl` `S` in the code editor saves the file and stays there.
+- A chosen wire in the schematic lights up along its line instead of getting a blue box round it.
+- A lead to a part off the board no longer takes clicks meant for a part it runs over.
+- Pasting stays in the view you are in, the schematic and the solder side included.
+- Running a finished program again no longer shows the earlier run as still going.
+- Pins marked as not connected are never joined by touching.
+- Moving a wired part next to another pin no longer joins the two, which could short the circuit.
+- The wire to a part off the board has the same colour menu as a jumper: right-click the wire or its pad, or tap the
+  wire on a touch screen.
+- The buttons above the code stay on one row.
 - Turning a group that has to move no longer pushes its pins off the board when there is room on it.
 - On stripboard, a pin hanging over the edge no longer adds a track cut off the board, which made the saved project fail to open.
 - The command line and MCP server refuse an edit that would leave a project that cannot be opened, such as an empty board size.

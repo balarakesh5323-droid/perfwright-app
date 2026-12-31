@@ -164,7 +164,7 @@ document.addEventListener('keydown', e => {
       if (!fits(d, cat, p)) {
         // turned where it stands it would sit on something, so it goes to the nearest room, or stays as it was
         const rest = { ...d, parts: d.parts.filter(q => q !== p) },
-          to = settle(rest, cat, p.id, p.x, p.y, p.rot, p.ref);
+          to = settle(rest, cat, p.id, p.x, p.y, p.rot, p.ref, joinNow());
         if (!to) return toast('There is no room to turn this part here.', true);
         Object.assign(p, { x: to.x, y: to.y });
       }
@@ -234,7 +234,12 @@ addEventListener(
   e => {
     if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== 's') return;
     e.preventDefault();
-    if (!document.querySelector('dialog[open]')) saveProject(e.shiftKey);
+    if (document.querySelector('dialog[open]')) return;
+    if (codeOpen && tab === 'sim' && !e.shiftKey) saveCode();
+    else {
+      if (codeOpen) saveCode();
+      saveProject(e.shiftKey);
+    }
   },
   true,
 );

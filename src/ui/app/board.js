@@ -251,10 +251,13 @@ $('stage').onmousemove = ev => {
       drag.to = mouse;
       drag.d = pulled();
     } else {
-      drag.d = clone(doc);
-      const p = drag.d.parts.find(q => q.ref === drag.ref);
+      if (drag.over === String(mouse)) return; // routing again is only worth it in a new hole
+      drag.over = String(mouse);
+      drag.moved = clone(doc);
+      const p = drag.moved.parts.find(q => q.ref === drag.ref);
       p.x = mouse[0] - drag.ox;
       p.y = mouse[1] - drag.oy;
+      drag.d = followed(drag.moved);
     }
     const sc = $('stage');
     const l = sc.scrollLeft,
@@ -378,6 +381,8 @@ $('stage').onclick = ev => {
     if (ev.pointerType === 'touch') copperMenu(ev, run.dataset.c);
     return;
   }
+  const grip = ev.target.closest('[data-lead]');
+  if (grip && ev.pointerType === 'touch') return leadMenu(ev, grip.dataset.lead);
   if (ev.shiftKey && ref) {
     const now = new Set(picked().length ? picked() : selected ? [selected] : []),
       r = ref;
@@ -455,22 +460,30 @@ $('stage').onmouseup = () => {
   if (groupUp()) return;
   if (drag?.pad) return padUp();
   if (drag?.run || drag?.erase) return runUp();
-  if (
-    drag &&
-    drag.d &&
-    (drag.d.parts.find(q => q.ref === drag.ref).x !== doc.parts.find(q => q.ref === drag.ref).x ||
-      drag.d.parts.find(q => q.ref === drag.ref).y !== doc.parts.find(q => q.ref === drag.ref).y)
-  ) {
-    const d = drag.d;
-    const m = d.parts.find(q => q.ref === drag.ref),
-      to = settle({ ...d, parts: d.parts.filter(q => q !== m) }, cat, m.id, m.x, m.y, m.rot || 0, m.ref);
+  const moved = drag?.moved,
+    from = doc.parts.find(q => q.ref === drag?.ref),
+    m = moved?.parts.find(q => q.ref === drag.ref);
+  if (m && (m.x !== from.x || m.y !== from.y)) {
+    const to = settle(
+      { ...moved, parts: moved.parts.filter(q => q !== m) },
+      cat,
+      m.id,
+      m.x,
+      m.y,
+      m.rot || 0,
+      m.ref,
+      joinNow(),
+    );
     if (to) Object.assign(m, { x: to.x, y: to.y });
-    let n = d;
-    for (const l of links(n, cat, m)) n = connect(n, l.a, l.b);
-    n.routes = handOnly(n);
+    let n = moved;
+    for (const l of joinNow() ? links(n, cat, m) : []) n = connect(n, l.a, l.b);
+    n.routes = moved.routes; // connect keeps hand copper only; follow decides what is laid again
     drag = null;
-    commitWired(n);
-  } else drag = null;
+    commitMoved(n);
+  } else {
+    if (drag?.moved) render();
+    drag = null;
+  }
 };
 $('stage').oncontextmenu = ev => {
   ev.preventDefault();
@@ -479,6 +492,10 @@ $('stage').oncontextmenu = ev => {
   // the wire or trace under the pointer comes first: a left click no longer selects it
   const run = ev.target.closest('[data-c^="wire:"], [data-c^="trace:"]')?.dataset.c;
   if (idle && !pinA && run) return copperMenu(ev, run);
+  // a flying lead, or the pad it is soldered to
+  const lead =
+    ev.target.closest('[data-lead]')?.dataset.lead ?? netMap(doc).get(ev.target.closest('[data-pad]')?.dataset.pad);
+  if (idle && !pinA && lead) return leadMenu(ev, lead);
   const part = !run && partAt(ev);
   if (idle && part && view !== 'schematic') return partMenu(ev, part.dataset.ref);
   // with something half done the right button gives it up; otherwise it asks for the board's menu
@@ -494,7 +511,7 @@ function ghost(s) {
   if (!mouse) return;
   const def = cat.get(armed);
   const turn = doc.board.bread ? breadRot(def, armedRot) : armedRot,
-    part = settle(doc, cat, armed, mouse[0], mouse[1], turn);
+    part = settle(doc, cat, armed, mouse[0], mouse[1], turn, '?', joinNow());
   if (!part) return;
   const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
   g.setAttribute('class', 'ghost');
@@ -503,7 +520,7 @@ function ghost(s) {
     pinHoles(part, cat)
       .map(h => `<circle cx="${cx(h.x)}" cy="${cy(h.y)}" r="${CELL * 0.2}" fill="#fff"/>`)
       .join('') +
-    links(doc, cat, part)
+    (joinNow() ? links(doc, cat, part) : [])
       .map(
         l =>
           `<line x1="${cx(l.from[0])}" y1="${cy(l.from[1])}" x2="${cx(l.to[0])}" y2="${cy(l.to[1])}" stroke="${INK.ok}" stroke-width="${CELL * 0.3}" stroke-linecap="round"/>`,
