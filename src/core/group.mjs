@@ -1,7 +1,7 @@
 // Working on several parts at once: move, copy, and keep a group as a reusable block.
 // A block is a small document of its own, with the parts moved to the top left.
 import { shareMeasured } from './measured.mjs';
-import { newDoc, nextRef, bodyRect, removePart, shifted, pinHoles, lookOf } from './doc.mjs';
+import { newDoc, nextRef, bodyRect, removePart, shifted, pinHoles, lookOf, hanging } from './doc.mjs';
 import { clone } from './util.mjs';
 import { isGround, isSupply } from './names.mjs';
 import { sharePinouts } from './pinout.mjs';
@@ -130,16 +130,21 @@ export function turnGroup(doc, cat, refs, turns = 1) {
     offsets = [];
   for (let dy = -20; dy <= 20; dy++) for (let dx = -20; dx <= 20; dx++) offsets.push([dx, dy]);
   offsets.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
-  for (const [dx, dy] of offsets) {
-    const placed = turned.map(p => shifted(p, dx, dy)),
+  const hangs = p => pinHoles(p, cat).some(h => hanging(doc.board, h));
+  // Where they turn is taken as meant, over the edge or not, as with one part; a search for another place
+  // keeps the pins on the board and lets them hang only when there is no other room.
+  for (const overhang of [false, true])
+    for (const [dx, dy] of offsets) {
+      const placed = turned.map(p => shifted(p, dx, dy));
+      if (!overhang && (dx || dy) && placed.some(hangs)) continue;
       // Turned as one piece they keep their places to each other, so only the board and the others can be in
       // the way. Strips and breadboard rows run one way, so there they are checked against each other too.
-      against = p => (doc.board.strip || doc.board.bread ? [...others, ...placed] : [...others, p]);
-    if (placed.every(p => fits({ ...doc, parts: against(p) }, cat, p))) {
-      const byRef = new Map(placed.map(p => [p.ref, p]));
-      return { ...clone(doc), parts: doc.parts.map(p => byRef.get(p.ref) || clone(p)) };
+      const against = p => (doc.board.strip || doc.board.bread ? [...others, ...placed] : [...others, p]);
+      if (placed.every(p => fits({ ...doc, parts: against(p) }, cat, p))) {
+        const byRef = new Map(placed.map(p => [p.ref, p]));
+        return { ...clone(doc), parts: doc.parts.map(p => byRef.get(p.ref) || clone(p)) };
+      }
     }
-  }
   return null;
 }
 export const removeGroup = (doc, refs) => refs.reduce((d, r) => removePart(d, r), doc);

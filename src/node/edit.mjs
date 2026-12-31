@@ -37,6 +37,7 @@ import { exportSketch } from '../core/sketch.mjs';
 import { exportPython } from '../core/pystarter.mjs';
 import { guide } from '../core/guide.mjs';
 import { loadProject, writeNew } from './project.mjs';
+import { parseProject } from '../core/project.mjs';
 
 const need = (op, ...keys) => {
   for (const key of keys) if (op[key] === undefined) throw new Error(`"${op.op}" needs "${key}"`);
@@ -201,6 +202,7 @@ export const OPS = {
   },
   add_parts_from_text: (s, op) => {
     need(op, 'text');
+    if (typeof op.text !== 'string') throw new Error('"text" must be text');
     const made = withBoard(op.text, s.cat),
       added = made && !s.doc.parts.length ? made : addParts(s.doc, op.text, s.cat);
     done(added.doc && added, `No parts found in "${op.text}". See list_library for the words it knows.`);
@@ -356,8 +358,8 @@ export const OPS = {
   },
   remove_conductor: (s, op) => {
     need(op, 'kind', 'index');
-    const list = s.doc.routes[op.kind === 'trace' ? 'traces' : 'wires'];
-    if (!list[op.index]) throw new Error(`No ${op.kind} number ${op.index}`);
+    const list = s.doc.routes[{ wire: 'wires', trace: 'traces', cut: 'cuts' }[op.kind]];
+    if (!list?.[op.index]) throw new Error(`No ${op.kind} number ${op.index}`);
     s.doc = removeConductor(s.doc, s.cat, op.kind, op.index);
   },
   cut_strip: (s, op) => {
@@ -585,6 +587,8 @@ export function applyOps(state, ops, { reroute = true } = {}) {
       if (!Object.hasOwn(OPS, op?.op))
         throw new Error(`unknown operation. Choose one of: ${Object.keys(OPS).join(', ')}`);
       const result = OPS[op.op](state, op);
+      // a file that would not open again is never written
+      parseProject(JSON.stringify(state.doc), state.cat);
       if (result !== undefined) results.push({ op: op.op, result });
       if (REWIRES.has(op.op)) stale = true;
       else if (['route', 'place', 'clear_routes', 'add_conductor', 'remove_conductor', 'set_board'].includes(op.op))

@@ -78,7 +78,7 @@ test('a traceback names the file the error is in', () => {
 });
 
 test('set_program writes and removes one file', () => {
-  const state = { cat, doc: addPart(newDoc(), cat, 'rpi-pico') },
+  const state = { cat, doc: addPart(newDoc(60, 30), cat, 'rpi-pico', 2, 2) },
     set = (file, code) => applyOps(state, [{ op: 'set_program', file, code }], { reroute: false });
   set('motor.py', 'x = 1\n');
   assert.equal(Object.values(state.doc.files)[0]['motor.py'], 'x = 1\n');

@@ -1,6 +1,6 @@
 // Stripboard: every row is one copper strip from left to right, broken where a track is cut.
 // Joining needs jumpers between strips; separating needs a cut hole between two pins of the same row.
-import { allPins, partDef, netMap, pinHoles, bodyRect } from './doc.mjs';
+import { allPins, partDef, netMap, pinHoles, bodyRect, hanging } from './doc.mjs';
 import { routeStats } from './copper.mjs';
 import { clone, mulberry32 } from './util.mjs';
 import { layoutPenalty } from './layout.mjs';
@@ -42,7 +42,8 @@ export function stripRoute(doc, cat) {
     ]),
     failed = new Set(),
     rows = new Map();
-  for (const p of pins) (rows.get(p.y) || rows.set(p.y, []).get(p.y)).push(p);
+  // a pin over the edge is on no strip, so there is nothing to cut for it
+  for (const p of pins) if (!hanging(doc.board, p)) (rows.get(p.y) || rows.set(p.y, []).get(p.y)).push(p);
   // 1. cuts: between neighbours on a row that must not touch, leaving each side room for a jumper
   for (const [y, list] of rows) {
     list.sort((a, b) => a.x - b.x);

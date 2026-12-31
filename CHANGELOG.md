@@ -4,6 +4,13 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+### Fixed
+
+- Turning a group that has to move no longer pushes its pins off the board when there is room on it.
+- On stripboard, a pin hanging over the edge no longer adds a track cut off the board, which made the saved project fail to open.
+- The command line and MCP server refuse an edit that would leave a project that cannot be opened, such as an empty board size.
+- They also give a plain message instead of crashing on text that is not text, or on an unknown kind of conductor.
+
 ## [3.5.1] - 2026-12-31
 
 ### Added
