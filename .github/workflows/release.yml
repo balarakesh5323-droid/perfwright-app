@@ -58,6 +58,7 @@ jobs:
             /^## \[/ { if (prev != "" && index($0, "[" prev "]")) exit; if (index($0, "[" v "]")) on = 1; next }
             on && /^### / { kind = $2; next }
             on && /^- / { list[kind] = list[kind] $0 "\n" }
+            on && /^  / { sub(/\n$/, "", list[kind]); sub(/^ +/, ""); list[kind] = list[kind] " " $0 "\n" }
             END {
               n = split("Added Changed Fixed Removed", k, " ")
               for (i = 1; i <= n; i++) if (list[k[i]] != "") printf "### %s\n\n%s\n", k[i], list[k[i]]
