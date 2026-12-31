@@ -126,7 +126,12 @@ addTool('pwr', {
         `<b>${esc(r.net)} · ${r.volts ? r.volts + ' V' : 'voltage not known'}</b>${text}`,
       );
     };
-    const rails = powerBudget(doc, cat).map(rail).join('') || note('info', 'No powered parts on named nets yet.');
+    const rails =
+      powerBudget(doc, cat).map(rail).join('') ||
+      note(
+        'info',
+        'No supply net yet. A part counts once its supply pin is on a net such as VCC or 5V. A board fed by USB, and parts driven from its pins, are not counted.',
+      );
     const caveat =
       'Currents are typical values for each kind of part, not datasheet limits. Treat them as a first estimate.';
     showResult('zap', 'Power budget', note('info', caveat) + rails);

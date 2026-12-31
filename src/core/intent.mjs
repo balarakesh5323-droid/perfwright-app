@@ -97,6 +97,7 @@ const PARTS = [
   ['a relay', /\b(relays?)\b/, 'relay-module-1ch'],
   ['a button', /\b((push ?)?buttons?)\b/, 'tact-6x6'],
   ['a buzzer', /\b(buzzers?)\b/, 'buzzer-active'],
+  ['a 3 mm LED', /\b(3 ?mm (?:[a-z]+ )?leds?)\b/, 'led-3mm'],
   ['an LED', /\b(leds?)\b/, 'led-5mm'],
   ['an LCD display', /\b((lcd|1602)( display)?)\b/, 'lcd-1602-i2c'],
   ['a potentiometer', /\b((potentiometer|pot|knob)s?)\b/, 'pot-9mm'],
@@ -129,6 +130,7 @@ const COUNTS = {
 const UNIT = '(?:v|volts?|mm|cm|ohms?|k|ma|hz|pins?|uf|nf|pf|watts?|w)';
 const COUNT = `(?:(?<!\\b(?:pin|gpio) )\\b(\\d{1,2}|${Object.keys(COUNTS).join('|')}) +)?(?:(?!${UNIT}\\b)[a-z]+ )??`;
 const MOST = 8; // of one part in one sentence
+export const CAPPED = `At most ${MOST} of one part are added at a time.`;
 
 // { boards: [id], parts: [id, once for each wanted], capped: true when more were asked for than are added }
 export function mentions(text) {

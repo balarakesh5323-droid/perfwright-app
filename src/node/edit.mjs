@@ -12,7 +12,7 @@ import {
   keepManual,
 } from '../core/doc.mjs';
 import { dropGrow, withBoard, applyFix, FIXABLE, removeWithHelpers, fits } from '../core/smart.mjs';
-import { addParts } from '../core/intent.mjs';
+import { CAPPED, addParts } from '../core/intent.mjs';
 import { drc, erc } from '../core/checks.mjs';
 import { route } from '../core/route.mjs';
 import { autoPlace, fitBoard } from '../core/place.mjs';
@@ -206,7 +206,7 @@ export const OPS = {
     done(added.doc && added, `No parts found in "${op.text}". See list_library for the words it knows.`);
     s.doc = added.doc;
     useParts(s.cat, s.doc);
-    return added.added;
+    return added.capped ? [...added.added, CAPPED] : added.added;
   },
   remove_part: (s, op) => {
     need(op, 'ref');

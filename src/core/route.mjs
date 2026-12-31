@@ -16,6 +16,10 @@ export const ROUTE_PROFILES = {
   clear: { wire: 3, bend: 0.15, maxJump: 40, over: 200 },
   tidy: { wire: 8, bend: 3, maxJump: 24, over: 16 },
 };
+// what it costs to solder right beside a supply pin of another net, where one blob too wide is a short,
+// and beside anyone else's pin
+const NEAR_SUPPLY = 6,
+  NEAR_PIN = 0.5;
 // what it costs to put a jumper into a hole that already has one
 const DOUBLE = 3;
 class Heap {
@@ -79,8 +83,11 @@ function routeInOrder(doc, cat, opts, first) {
   const pinCells = new Map(),
     screws = holesUnderScrews(doc.board);
   for (const k of screws) owner.set(k, '#');
+  const pinNet = new Map(), // cell -> [net, is a supply pin]
+    supply = new Set(['power', 'power-out', 'power-io', 'power-neg', 'ground']);
   for (const p of allPins(doc, cat)) {
     const k = key(p.x, p.y);
+    pinNet.set(k, [nm.get(p.id) || '#', supply.has(p.role)]);
     owner.set(k, nm.get(p.id) || '#');
     pinCells.set(p.id, [p.x, p.y]);
   }
@@ -134,6 +141,14 @@ function routeInOrder(doc, cat, opts, first) {
     [0, 1],
     [0, -1],
   ];
+  const crowding = (x, y, net) => {
+    let cost = 0;
+    for (const [dx, dy] of D4) {
+      const pin = pinNet.get(key(x + dx, y + dy));
+      if (pin && pin[0] !== net) cost += pin[1] ? NEAR_SUPPLY : NEAR_PIN;
+    }
+    return cost;
+  };
   for (const { n, cells } of order) {
     if (cells.length < 2) continue;
     const mine = new Set(joined(key(...cells[0])));
@@ -167,7 +182,7 @@ function routeInOrder(doc, cat, opts, first) {
         const tryTo = (nx, ny, cost, nd, mode) => {
           if (!free(nx, ny, n.name)) return;
           const nk = key(nx, ny),
-            ng = g + cost;
+            ng = g + cost + crowding(nx, ny, n.name);
           if (ng < (dist.get(nk) ?? 1e9)) {
             dist.set(nk, ng);
             prev.set(nk, [k, mode]);

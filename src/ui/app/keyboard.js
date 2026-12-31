@@ -210,13 +210,16 @@ document.addEventListener('keydown', e => {
     for (let k = 0; k < spin; k++) [dx, dy] = [dy, -dx];
     nudge((view === 'bottom' ? -dx : dx) * by, dy * by);
   }
-  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
+  const z = (e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z',
+    y = (e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'));
+  if (z || y) {
     e.preventDefault();
-    undo();
-  }
-  if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
-    e.preventDefault();
-    redo();
+    // beside the editor these are still the text's: the board's history would swap the program under it
+    if (codeOpen) {
+      $('csrc').focus({ preventScroll: true });
+      document.execCommand(z ? 'undo' : 'redo');
+    } else if (z) undo();
+    else redo();
   }
 });
 
@@ -224,6 +227,17 @@ for (const d of document.querySelectorAll('dialog'))
   d.addEventListener('click', e => {
     if (e.target === d || e.target.closest('[data-close]')) d.close();
   });
+
+// never the browser's "save this page"
+addEventListener(
+  'keydown',
+  e => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== 's') return;
+    e.preventDefault();
+    if (!document.querySelector('dialog[open]')) saveProject(e.shiftKey);
+  },
+  true,
+);
 
 document.addEventListener('keydown', e => {
   const mod = e.ctrlKey || e.metaKey,
@@ -244,10 +258,6 @@ document.addEventListener('keydown', e => {
   if (window.__TAURI__ && mod && /^[123]$/.test(k)) {
     e.preventDefault();
     setTab(['checks', 'guide', 'sim'][k - 1]);
-  }
-  if (mod && k === 's') {
-    e.preventDefault();
-    saveProject(e.shiftKey);
   }
   if (e.key === '?' && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) showKeys();
 });

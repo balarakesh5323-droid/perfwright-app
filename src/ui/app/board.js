@@ -78,10 +78,7 @@ function drawBoard() {
   // the screens keep their pictures from one drawing to the next, only while the simulation is what is shown.
   // What lights and the voltages are painted anew, so nothing of an old drawing stays on the board.
   const shown = simOn && tab === 'sim' && !simError ? [...stage.querySelectorAll(':scope > svg > #screens')] : [];
-  stage.innerHTML = boardPicture(doc, {
-    view: tool !== 'select' && tool !== 'note' && view === 'top' ? 'both' : view,
-    erase: tool === 'erase',
-  });
+  stage.innerHTML = boardPicture(doc, shownAs());
   const s = stage.firstChild;
   seat(s);
   s.append(...shown);
@@ -234,7 +231,10 @@ function turnView() {
   render();
 }
 $('vspin').onclick = turnView;
-$('stage').onmouseleave = () => showHole(null);
+$('stage').onmouseleave = () => {
+  showHole(null);
+  if (drag?.erase) drag.last = null; // the way back in is not a sweep
+};
 $('stage').onmousemove = ev => {
   const s = S();
   if (!s || view === 'schematic') return;
@@ -245,6 +245,7 @@ $('stage').onmousemove = ev => {
   if (drag?.pad) return padMove();
   // a hand is not still: a press that moves a few pixels is a click, not a drag
   if (drag && !drag.d && drag.at && Math.hypot(ev.clientX - drag.at[0], ev.clientY - drag.at[1]) < 5) return;
+  if (drag?.erase) return sweep(ev);
   if (drag) {
     if (drag.run) {
       drag.to = mouse;
@@ -284,7 +285,7 @@ function dropDrag() {
   box = null;
   return true;
 }
-addEventListener('mouseup', () => dropDrag() && render());
+addEventListener('mouseup', () => (drag?.erase ? runUp() : dropDrag() && render()));
 function runUp() {
   const next = drag.d;
   drag = null;
@@ -315,15 +316,7 @@ $('stage').onclick = ev => {
     PANELS[tab].boardClick(ev);
     return;
   }
-  if (tool === 'erase') {
-    const c = ev.target.closest('[data-c]');
-    if (c) {
-      const [kind, i] = c.dataset.c.split(':');
-      if (kind === 'mount') drill(...doc.board.mounts[i]);
-      else commit(removeConductor(doc, cat, kind, +i));
-    }
-    return;
-  }
+  if (tool === 'erase') return; // the eraser works on the press, below
   if (tool === 'note') return; // notes.js
   if (tool === 'mount') return drill(...holeAt(s, ev));
   if (tool === 'trace' && doc.board.strip) {
@@ -381,13 +374,8 @@ $('stage').onclick = ev => {
   const run = ev.target.closest('.run'),
     ref = ev.target.closest('[data-ref]')?.dataset.ref;
   if (run && !ev.shiftKey) {
-    // copper is picked like a part: Delete takes it away
-    selRun = run.dataset.c;
-    selected = null;
-    multi = [];
-    render();
-    const [kind, i] = selRun.split(':');
-    if (kind === 'wire') wireMenu(ev, +i);
+    // a finger has no right button, so a tap asks for the menu; a mouse click on copper does nothing
+    if (ev.pointerType === 'touch') copperMenu(ev, run.dataset.c);
     return;
   }
   if (ev.shiftKey && ref) {
@@ -412,16 +400,49 @@ const partAt = ev =>
     .elementsFromPoint(ev.clientX, ev.clientY)
     .map(el => el.closest('#stage [data-ref]'))
     .find(Boolean);
+const shownAs = () => ({
+  view: tool !== 'select' && tool !== 'note' && view === 'top' ? 'both' : view,
+  erase: tool === 'erase',
+});
+// what the pointer passes over is taken off a copy of the board, which is kept when the button comes up
+function sweep(ev) {
+  // a quick hand jumps further than a wire is wide, so the way between two moves is walked
+  const [x, y] = [ev.clientX, ev.clientY],
+    [x0, y0] = drag.last || [x, y],
+    steps = Math.max(1, Math.ceil(Math.hypot(x - x0, y - y0) / 3));
+  drag.last = [x, y];
+  for (let k = 1; k <= steps; k++) rub(x0 + ((x - x0) * k) / steps, y0 + ((y - y0) * k) / steps);
+}
+function rub(x, y) {
+  const c = document.elementFromPoint(x, y)?.closest('#stage [data-c]');
+  if (!c) return;
+  const [kind, i] = c.dataset.c.split(':'),
+    d = drag.d || doc;
+  if (kind === 'mount') {
+    const next = toggleMount(d, cat, ...d.board.mounts[i]);
+    if (next.error) return;
+    drag.d = next.doc;
+  } else drag.d = removeConductor(d, cat, kind, +i);
+  const sc = $('stage'),
+    { scrollLeft, scrollTop } = sc;
+  sc.innerHTML = boardPicture(drag.d, shownAs());
+  seat(sc.firstChild);
+  Object.assign(sc, { scrollLeft, scrollTop });
+}
 $('stage').onmousedown = ev => {
   const s = S();
-  if (ev.button || !s || view === 'schematic' || armed || modeOn() || tool !== 'select') return;
+  if (ev.button || !s || view === 'schematic' || armed || modeOn()) return;
+  if (tool === 'erase') {
+    drag = { erase: true, d: null };
+    return sweep(ev);
+  }
+  if (tool !== 'select') return;
   const pad = ev.target.closest('[data-pad]');
   if (pad) return void (drag = { pad: pad.dataset.pad, d: null });
   if (ev.target.closest('[data-pin]')) return;
-  // the copper that was clicked first is pulled into another shape; so is any with no part under it
+  // a press and drag on copper pulls it into another shape
   const run = ev.target.closest('[data-c^="wire:"], [data-c^="trace:"]')?.dataset.c;
-  if (run && (run === selRun || !partAt(ev))) return void (drag = { run, from: holeAt(s, ev), d: null });
-  // a drag that starts on copper moves the part under it; a plain click there still picks the copper
+  if (run) return void (drag = { run, from: holeAt(s, ev), d: null, at: [ev.clientX, ev.clientY] });
   const g = partAt(ev);
   if (groupDown(ev, s, g?.dataset.ref) || !g) return;
   const p = doc.parts.find(q => q.ref === g.dataset.ref),
@@ -433,7 +454,7 @@ $('stage').onmousedown = ev => {
 $('stage').onmouseup = () => {
   if (groupUp()) return;
   if (drag?.pad) return padUp();
-  if (drag?.run) return runUp();
+  if (drag?.run || drag?.erase) return runUp();
   if (
     drag &&
     drag.d &&
@@ -453,15 +474,15 @@ $('stage').onmouseup = () => {
 };
 $('stage').oncontextmenu = ev => {
   ev.preventDefault();
-  // copper lies over parts: the menu is still the menu of the part under it
-  const part = partAt(ev);
   menuFrom = document.activeElement;
-  if (part && !armed && !from && view !== 'schematic' && !modeOn()) return partMenu(ev, part.dataset.ref);
-  // with something half done the right button gives it up; otherwise it asks for the wire's or the board's menu
-  if (!armed && !from && !pinA) {
-    const wire = ev.target.closest('[data-c^="wire:"]')?.dataset.c.split(':')[1];
-    return wire === undefined || modeOn() ? boardMenu(ev) : wireMenu(ev, +wire);
-  }
+  const idle = !armed && !from && !modeOn();
+  // the wire or trace under the pointer comes first: a left click no longer selects it
+  const run = ev.target.closest('[data-c^="wire:"], [data-c^="trace:"]')?.dataset.c;
+  if (idle && !pinA && run) return copperMenu(ev, run);
+  const part = !run && partAt(ev);
+  if (idle && part && view !== 'schematic') return partMenu(ev, part.dataset.ref);
+  // with something half done the right button gives it up; otherwise it asks for the board's menu
+  if (!armed && !from && !pinA) return boardMenu(ev);
   armed = null;
   pinA = null;
   from = null;

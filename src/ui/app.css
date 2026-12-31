@@ -224,6 +224,13 @@ header {
   border: 0;
   background: transparent;
 }
+.seg .sep {
+  align-self: center;
+  width: 1px;
+  height: 18px;
+  margin: 0 3px;
+  background: var(--line);
+}
 .seg button.on {
   background: var(--s3);
   color: var(--a);
@@ -1703,6 +1710,9 @@ button:disabled {
   border-bottom: 1px solid var(--line);
   overflow: hidden;
 }
+body.no-steps #flow {
+  display: none;
+}
 #flow b {
   flex: none;
   font-size: calc(11px * var(--text, 1));
@@ -2896,8 +2906,12 @@ h4 .link {
   #cmdkbtn {
     flex: none;
   }
-  .hrow.tools > #v3d {
-    order: 2;
+  /* five view buttons in one group have to leave Route on the screen */
+  .hrow.tools .seg button {
+    min-width: 0;
+    width: 33px;
+    padding: 0;
+    justify-content: center;
   }
   .hrow.tools #auto,
   .hrow.tools #route {
@@ -3380,7 +3394,6 @@ h4 .link {
   }
   body.no-toolbar .hrow.tools,
   body.focus > header,
-  body.no-steps #flow,
   body.focus #flow,
   body.no-zoombar #zoom {
     display: none;
@@ -3735,7 +3748,15 @@ body[data-mode='code'] #files {
   background: var(--s3);
 }
 #files .extra {
-  padding-left: 34px;
+  padding-left: 52px;
+}
+/* the run controls stay on one line */
+#cstop span,
+#cstep span {
+  display: none;
+}
+#files [aria-expanded='true'] svg:first-child {
+  transform: rotate(90deg);
 }
 #files small {
   display: block;

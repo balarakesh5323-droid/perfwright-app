@@ -47,6 +47,7 @@ function placedPart(def, part) {
       .map(([act, icon, text]) => `<button data-act="${act}">${ic(icon)}${text}</button>`)
       .join('')}</div>
     ${otherView(part.ref)}
+    <label class="field">Name<input data-name="${part.ref}" value="${esc(part.name || '')}" placeholder="${part.ref}" maxlength="24"></label>
     <label class="field">${servo ? 'Pulse for 0 and 180 degrees, in µs' : 'Value'}<input data-v="${part.ref}" value="${esc(part.value || '')}" placeholder="${hint}"></label>
     ${servo ? '<p class="muted">Type your servo\'s calibration, such as 600-2212, so that the angle shown matches your program.</p>' : ''}
     ${bands ? `<p class="muted">Colour bands: ${bands}, then tolerance</p>` : ''}`;
@@ -83,12 +84,12 @@ addPanel('part', {
     const ownButtons = `<div class="row"><button data-own-edit="${def.id}">${ic('pencil')}Edit</button>
       <button data-own-del="${def.id}">${ic('trash-2')}Delete</button></div>`;
     return `<div class="hero">${thumb(def, 320, 190, part?.value)}</div>
-      <h3>${part ? part.ref + ' · ' : ''}${esc(def.name)}</h3><p class="muted">${esc(kind)}</p>${checkedBadge(def)}${isSimulated(cat, def.id) ? '' : `<span class="badge">${ic('circle-help')}not simulated</span>`}
+      <h3>${part ? esc(part.name || part.ref) + ' · ' : ''}${esc(def.name)}</h3><p class="muted">${esc(kind)}</p>${checkedBadge(def)}${isSimulated(cat, def.id) ? '' : `<span class="badge">${ic('circle-help')}not simulated</span>`}
       ${part ? placedPart(def, part) : ''}${part?.onCase ? leadFields(part) : ''}${partFacts(part ? { ...def, g: { ...def.g, h: partDef(part, cat).g.h } } : def)}${drawerField(def.id, part)}
       ${part ? '' : `<div class="row"><button data-off="${def.id}">${ic('box')}Add off the board, with wires</button></div>`}
       ${trustFacts(def)}
       ${PART_WARNING[def.verified] ? note('warning', PART_WARNING[def.verified]) : ''}${def.cat === 'own' ? ownButtons : ''}
-      <h4>${ic('list')}Pinout</h4>${pinout(def)}${canReorder(def) ? myPinsButton(def) : ''}
+      <h4 id="pinouth">${ic('list')}Pinout</h4>${pinout(def)}${canReorder(def) ? myPinsButton(def) : ''}
       <div class="row"><button data-pincopy="${def.id}">${ic('copy')}Copy pinout</button></div>
       <p class="fine">Pins are numbered by position on the package, which can differ from the maker's numbering.</p>`;
   },
@@ -118,6 +119,19 @@ addPanel('part', {
       const next = clone(doc),
         value = cleanText(e.target.value);
       for (const p of next.parts) if (picked().includes(p.ref)) p.value = value;
+      return commit(next);
+    }
+    const named = e.target.dataset.name;
+    if (named) {
+      const next = clone(doc),
+        part = next.parts.find(p => p.ref === named),
+        name = cleanText(e.target.value).trim().slice(0, 24);
+      if (name && nameTaken(doc, named, name)) {
+        e.target.value = part.name || '';
+        return toast(`Another part is already called ${name}. Names must be unique.`, true);
+      }
+      if (name && name !== named) part.name = name;
+      else delete part.name;
       return commit(next);
     }
     const ref = e.target.dataset.v;

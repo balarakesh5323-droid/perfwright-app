@@ -22,7 +22,7 @@ def middle():
 page.click("#route")
 page.wait_for_timeout(300)
 count = "window.__pw.doc.routes.wires.length"
-page.mouse.click(*middle())
+page.mouse.click(*middle(), button="right")
 page.click("#ctx >> text=Thickness and current")
 page.select_option("#wireawg", "26")
 page.fill("#wireamps", "5")
@@ -31,7 +31,7 @@ page.wait_for_timeout(200)
 check("a wire too thin for its current is reported", "AWG 26 wire takes 2.2 A" in page.inner_text("body"))
 
 before = page.evaluate("window.__pw.doc.nets.map(n => n.amps || 0)")
-page.mouse.click(*middle())
+page.mouse.click(*middle(), button="right")
 page.click("#ctx >> text=Thickness and current")
 page.fill("#wireamps", "-3")
 page.click("#wiredlg button[value=save]")
@@ -39,7 +39,7 @@ check("a current below zero is not taken", page.is_visible("#wiredlg"))
 page.keyboard.press("Escape")
 check("and Esc leaves the wire as it was", page.evaluate("window.__pw.doc.nets.map(n => n.amps || 0)") == before)
 
-page.mouse.click(*middle())
+page.mouse.click(*middle(), button="right")
 page.click("#ctx >> text=Lock wire")
 page.wait_for_timeout(200)
 locked = "window.__pw.doc.routes.wires.filter(w => w.locked).length"

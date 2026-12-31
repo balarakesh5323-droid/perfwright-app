@@ -4,7 +4,7 @@ import { dimsOf } from './dims.mjs';
 import { segments } from './copper.mjs';
 import { BREAD, RAILS, breadStrips, rowName } from './breadboard.mjs';
 import { WIRE_COLOURS, chosenColour, leadList, wireColour } from './cutlist.mjs';
-import { PITCH, bodyRect, netMap, pinHoles, partDef } from './doc.mjs';
+import { PITCH, bodyRect, netMap, nameOf, pinHoles, partDef } from './doc.mjs';
 import { MOUNT, mountsOf } from './mounts.mjs';
 import { artBody } from './art.mjs';
 import { esc } from './util.mjs';
@@ -244,7 +244,7 @@ export function svg(
           `<circle data-pin="${h.id}" cx="${X(h.x)}" cy="${Y(h.y)}" r="${cell * 0.19}" fill="#000" fill-opacity="0"><title>${h.id} ${h.name}</title></circle>`,
         );
       o.push(
-        `<text x="${X(p.x)}" y="${Y(p.y) - cell * 0.42}" text-anchor="middle" font-size="${cell * 0.4}" fill="#ffe9ad" stroke="#0b0f14" stroke-width="${cell * 0.12}" paint-order="stroke" font-family="Plex Mono, monospace" pointer-events="none">${p.ref}</text>`,
+        `<text x="${X(p.x)}" y="${Y(p.y) - cell * 0.42}" text-anchor="middle" font-size="${cell * 0.4}" fill="#ffe9ad" stroke="#0b0f14" stroke-width="${cell * 0.12}" paint-order="stroke" font-family="Plex Mono, monospace" pointer-events="none">${esc(nameOf(p))}</text>`,
       );
     }
   if (names && cell >= 14)
@@ -278,7 +278,7 @@ function writing(doc, cat, cell, X, Y, W, H, bottom) {
       return { x0: px(r.x0), y0: px(r.y0), x1: px(r.x1), y1: px(r.y1) };
     }),
     fs = cell * 0.48,
-    text = p => p.ref + (p.value ? ' ' + p.value : ''),
+    text = p => nameOf(p) + (p.value ? ' ' + p.value : ''),
     moved = p => inside((p.x + p.tag[0]) * cell, (p.y + p.tag[1]) * cell, ...sized(text(p), fs)),
     fixed = new Map(known.filter(p => p.tag).map(p => [p, moved(p)])),
     taken = [...notes.map(n => n.at), ...fixed.values()];

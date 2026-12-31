@@ -33,7 +33,7 @@ export { holeExists, holeName, breadRot } from './breadboard.mjs';
 export * as CASE from './enclosure.mjs';
 export { toCase, toBoard, moveLead, jumperTo, addLead, dropLead, setLeadLength, withNewLeads } from './leads.mjs';
 export { findingKey, findingTitle, notIgnored, ignore, restore } from './ignore.mjs';
-export { mentions, addParts, PART_WORDS } from './intent.mjs';
+export { mentions, CAPPED, addParts, PART_WORDS } from './intent.mjs';
 export { changeNote } from './changes.mjs';
 export { twoBoards } from './multidemo.mjs';
 export { writePdf } from './pdfwrite.mjs';
@@ -59,6 +59,7 @@ export {
   canStand,
   partDef,
   shifted,
+  nameTaken,
 } from './doc.mjs';
 export { svg } from './draw.mjs';
 export { addNote, setNote, moveTag } from './notes.mjs';

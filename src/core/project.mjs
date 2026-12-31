@@ -5,7 +5,7 @@ import { cleanSizes } from './measured.mjs';
 import { canReorder, isOrder } from './pinout.mjs';
 import { cleanText } from './util.mjs';
 import { brainOf } from './boards.mjs';
-import { canStand, unusedNet } from './doc.mjs';
+import { canStand, unusedNet, nameTaken } from './doc.mjs';
 import { MAX_NOTES, TAG_REACH } from './notes.mjs';
 import { BREAD } from './breadboard.mjs';
 import { readEnclosure } from './enclosure.mjs';
@@ -50,6 +50,7 @@ export function parseProject(text, cat) {
     };
     if (p.fixed === true) q.fixed = true;
     if (p.value != null) q.value = cleanText(p.value);
+    if (p.name != null && cleanText(p.name)) q.name = cleanText(p.name).slice(0, 24);
     if (p.up === true && canStand(cat.get(p.id))) q.up = true;
     if (typeof p.uid === 'string' && /^[\w/-]{1,200}$/.test(p.uid)) q.uid = p.uid;
     if (/^[A-Za-z]{1,6}\d{1,4}$/.test(p.for)) q.for = p.for;
@@ -154,6 +155,7 @@ export function parseProject(text, cat) {
     if (sheet.hand === true) d.sheet.hand = true;
     if (!Object.keys(d.sheet).length) delete d.sheet;
   }
+  for (const p of d.parts) if (p.name && nameTaken(d, p.ref, p.name)) delete p.name;
   if (j.pinouts && typeof j.pinouts === 'object') {
     const valid = Object.entries(j.pinouts).filter(([id, order]) => {
       const def = cat.byId.get(id);

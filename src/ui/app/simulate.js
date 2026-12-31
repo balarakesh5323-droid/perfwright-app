@@ -5,6 +5,7 @@ let simx = null,
   simKey = '',
   simState = {},
   simOn = true,
+  stopped = false, // stopped, as against paused: nothing has run since the reset
   simSpeed = 1,
   simError = '',
   simFrame = 0;
@@ -83,6 +84,7 @@ function loadCode(name, text) {
     codeOpen = false;
     codeError = null;
     simOn = true;
+    stopped = false;
     resetSim();
   } catch (e) {
     toast(e.message, true);
@@ -428,7 +430,7 @@ function waitingForCode() {
   return `${note('info', `${waiting.join(', ')} ${waiting.length > 1 ? 'move or show' : 'moves or shows'} something only while a program runs.`)}<div class="row"><button class="primary" data-code="edit">${ic('play')}Run a starter program</button></div>`;
 }
 const simControls = () =>
-  `<div class="row"><button class="primary" data-sim="run">${ic(simOn ? 'pause' : 'play')}${simOn ? 'Pause' : 'Run'}</button><button data-sim="reset">${ic('rotate-ccw')}Restart</button><select data-sim-speed aria-label="Speed">${[
+  `<div class="row"><button class="primary" data-sim="run">${ic(simOn ? 'pause' : 'play')}${simOn ? 'Pause' : 'Run'}</button><button data-sim="stop" ${stopped ? 'disabled' : ''}>${ic('square')}Stop</button><button data-sim="reset">${ic('rotate-ccw')}Restart</button><select data-sim-speed aria-label="Speed">${[
     [0.1, '0.1×'],
     [1, '1×'],
     [5, '5×'],
@@ -529,7 +531,19 @@ const SKETCH_ACTIONS = {
     $('serialin').value = '';
   },
 };
+function stopSim() {
+  stopped = true;
+  simOn = false;
+  simState = {};
+  turning = [];
+  resetSim();
+  render();
+}
 function toggleRun() {
+  if (stopped) {
+    stopped = false;
+    simOn = false;
+  }
   simOn = !simOn;
   if (simOn) scopeArm();
   render();
@@ -554,7 +568,9 @@ addPanel('sim', {
     if (signalsClick(e)) return true;
     if (e.target.closest('[data-scope]')) return (scopeClick(e), true);
     if (sim === 'run') toggleRun();
+    else if (sim === 'stop') stopSim();
     else if (sim === 'reset') {
+      if (stopped) toggleRun();
       simState = {};
       turning = [];
       resetSim();

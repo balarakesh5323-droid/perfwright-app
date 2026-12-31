@@ -32,23 +32,24 @@ function drawMode() {
   }
   drawFiles();
 }
-// in Code mode the left side lists the programs, one for each board
+// in Code mode the left side is the project: a folder for each board, with the files of its program
+const shutBoards = new Set();
 function drawFiles() {
   if (modeNow() !== 'code') return;
-  const boards = brainsOf(doc),
-    shown = brain()?.ref;
-  $('files').innerHTML = `<h4>${ic('folder-open')}Programs</h4>${boards
+  const shown = brain()?.ref;
+  const file = (ref, name, text, on) =>
+    `<button data-file="${ref}" data-name="${esc(name)}" class="extra${on ? ' on' : ''}" aria-pressed="${on}">${ic('square-code')}<span>${esc(text)}</span></button>`;
+  $('files').innerHTML = `<h4>${ic('folder-open')}${esc(projectName())}</h4>${brainsOf(doc)
     .map(p => {
-      const spoken = boardOf(p.id).language;
-      return `<button data-file="${p.ref}" class="${p.ref === shown ? 'on' : ''}" aria-pressed="${p.ref === shown}">${ic('square-code')}<span>${p.ref} · ${esc(cat.get(p.id).name)}<small>${mainName(spoken)}</small></span></button>${Object.keys(
-        filesOf(doc, p.ref),
-      )
-        .sort()
-        .map(name => {
-          const on = p.ref === shown && name === codeFile;
-          return `<button data-file="${p.ref}" data-name="${esc(name)}" class="extra${on ? ' on' : ''}" aria-pressed="${on}">${esc(name)}</button>`;
-        })
-        .join('')}`;
+      const open = !shutBoards.has(p.ref),
+        mine = p.ref === shown;
+      const files = [
+        file(p.ref, '', mainName(boardOf(p.id).language), mine && !codeFile),
+        ...Object.keys(filesOf(doc, p.ref))
+          .sort()
+          .map(name => file(p.ref, name, name, mine && name === codeFile)),
+      ];
+      return `<button data-board="${p.ref}" aria-expanded="${open}" title="Right-click to rename">${ic('chevron-right')}${ic(open ? 'folder-open' : 'folder')}<span>${esc(p.name || p.ref)}<small>${esc(cat.get(p.id).name)}</small></span></button>${open ? files.join('') : ''}`;
     })
     .join('')}`;
 }
@@ -61,9 +62,20 @@ $('modes').onclick = e => {
   setMode(mode);
 };
 $('files').onclick = e => {
-  const { file: ref, name = '' } = e.target.closest('[data-file]')?.dataset ?? {};
+  const folder = e.target.closest('[data-board]')?.dataset.board;
+  if (folder) {
+    if (!shutBoards.delete(folder)) shutBoards.add(folder);
+    return drawFiles();
+  }
+  const { file: ref, name } = e.target.closest('[data-file]')?.dataset ?? {};
   if (!ref) return;
   pickBoard(ref);
   showFile(name);
   render();
 };
+$('files').addEventListener('contextmenu', e => {
+  const ref = e.target.closest('[data-board]')?.dataset.board;
+  if (!ref) return;
+  e.preventDefault();
+  openMenu(e, ref, [entry('Rename', 'pencil', () => ((codeOpen = false), partAction('name', ref)))]);
+});

@@ -4,10 +4,14 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
-## [3.5.1] - 2026-12-30
+## [3.5.1] - 2026-12-31
 
 ### Added
 
+- Any part can be renamed, from its menu or the Part panel. No two parts share a name.
+- **Stop** ends a simulation and resets it. **Pause** still only holds it.
+- The editor takes the usual keys: brackets and quotes around a selection, `Alt+Up/Down` to move lines, `Shift+Alt+Up/Down` to copy them, `Ctrl+Shift+K`, `Ctrl+L`, `Ctrl+D`, `Ctrl+[` and `Ctrl+]`.
+- The eraser removes everything it is swept over, as one step to undo.
 - The NodeMCU and Wemos D1 mini read a voltage on `A0` in the simulator: `ADC(0)`.
 - **Simple layout** in Settings > Layout puts away the icon bar, progress strip, status bar and zoom buttons. Turning
   it off brings back the layout you had.
@@ -20,14 +24,19 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 - Lock a jumper from its menu. Route, Clear routes and Remove all wires leave it alone.
 - Give the wires of a net a thickness (AWG) and the largest current you expect. Checks warns when the wire is too thin
   for it, and the cut sheet, build guide and wire list name the thickness.
-- Click a jumper wire, or right-click it, to choose its colour. The wires of the same net change with it, and the cut list, build guide and 3D view use the colour you picked.
+- Right-click a jumper wire to choose its colour. The wires of the same net change with it, and the cut list, build guide and 3D view use the colour you picked.
 
 ### Fixed
 
+- **Pinout and value** scrolls to the pinout.
+- `Ctrl+S` saves the project from anywhere, the editor included, and never saves the page.
+- Undo beside the editor undoes typing, not the board.
+- Autorouting avoids soldering beside another net's supply pins.
+- The case tool greys out arranging and printing until a part is on the case.
 - Parts typed on an empty board go on that board, which grows only if it has to, instead of on a new 40×30 perfboard, and
   the start gallery no longer stays over them.
 - "add 10 LEDs" no longer adds a single LED (at most 8 of one part are added, and it says so), and the number in
-  "5 volt relay" or "3 mm LED" is no longer read as a count.
+  "5 volt relay" or "3 mm LED" is no longer read as a count. "A 3 mm LED" adds the 3 mm part.
 - A sentence that asks for something no circuit can do, such as a 0 Hz blinker, an LED from 0 V or a divider that
   raises a voltage, is answered with the reason. Some of these built a circuit with a 0.1 Ω resistor or stopped with
   an error.
@@ -43,6 +52,10 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Changed
 
+- A click on a wire does nothing; press and drag reroutes it, right-click opens its menu.
+- Code mode lists each board as a folder with its files.
+- Turn and 3D sit with the view buttons.
+- The progress strip is off by default.
 - Checks has plain headings and consistent wording for errors and warnings. Findings you had ignored stay ignored.
 
 ## [3.3.0] - 2026-12-27

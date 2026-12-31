@@ -108,12 +108,15 @@ export function netMap(doc) {
 export function allPins(doc, cat) {
   return doc.parts.flatMap(p => pinHoles(p, cat));
 }
+// a part goes by its reference, or by the name it was given: no other part may answer to the same one
+export const nameOf = p => p.name || p.ref;
+export const nameTaken = (doc, ref, name) =>
+  doc.parts.some(p => p.ref !== ref && [p.ref, p.name].some(n => n?.toLowerCase() === name.toLowerCase()));
 export function nextRef(doc, cat, id) {
   const def = cat.get(id);
   const pre = refPrefix(def);
   let n = 1;
-  const used = new Set(doc.parts.map(p => p.ref));
-  while (used.has(pre + n)) n++;
+  while (nameTaken(doc, '', pre + n)) n++;
   return pre + n;
 }
 export function refPrefix(def) {

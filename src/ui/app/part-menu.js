@@ -18,7 +18,7 @@ const partActions = ref => {
   const part = doc.parts.find(p => p.ref === ref);
   // a part on the case has no direction on the board
   const offered = act => (act === 'u' ? canStand(cat.get(part?.id)) && !part.onCase : act !== 'r' || !part?.onCase);
-  return PART_ACTIONS.filter(([act]) => offered(act)).map(a => {
+  return [['name', 'pencil', 'Rename', ''], ...PART_ACTIONS.filter(([act]) => offered(act))].map(a => {
     if (a[0] === 'l' && part?.fixed) return ['l', 'lock-open', 'Free to move', 'lock'];
     return a[0] === 'case' && part?.onCase ? ['case', 'circuit-board', 'Move to board', ''] : a;
   });
@@ -28,9 +28,14 @@ function partAction(act, ref) {
   // the action is for this part, not for one still waiting to be placed
   armed = null;
   if (act === 'case') return moveToCase(ref);
+  if (act === 'name') {
+    setTab('part');
+    render();
+    return document.querySelector(`#panel [data-name="${ref}"]`)?.focus();
+  }
   if (act === 'info') {
     panelFor = doc.parts.find(p => p.ref === ref)?.id;
-    return setTab('part');
+    return showPinout();
   }
   // the letters may have been changed in the settings
   const letter = { r: 'rotate', u: 'stand', l: 'lock' }[act];
@@ -38,6 +43,10 @@ function partAction(act, ref) {
     new KeyboardEvent('keydown', { key: letter ? keyOf(letter).toLowerCase() : act, ctrlKey: act === 'd' }),
   );
   render();
+}
+function showPinout() {
+  setTab('part');
+  $('pinouth')?.scrollIntoView({ block: 'start' });
 }
 // '-' draws a line; an entry is what it says, its icon, what it does, and a key or a tick
 const entry = (text, icon, run, key = '', on) => ({ text, icon, run, key, on });
@@ -70,8 +79,27 @@ function openMenu(at, title, entries) {
   m.querySelector('button').focus({ preventScroll: true });
 }
 
+// the menu of a jumper or of a solder trace, which also marks it, so Delete takes it away
+function copperMenu(at, run) {
+  const [kind, i] = run.split(':');
+  selRun = run;
+  selected = null;
+  multi = [];
+  render();
+  const remove = entry(
+    kind === 'wire' ? 'Remove wire' : 'Remove trace',
+    'trash-2',
+    () => {
+      selRun = null;
+      commit(removeConductor(doc, cat, kind, +i));
+    },
+    'Del',
+  );
+  if (kind === 'wire') wireMenu(at, +i, remove);
+  else openMenu(at, 'Solder trace', [remove]);
+}
 // the insulation colour of the jumper that was clicked, and of the others on its net
-function wireMenu(ev, index) {
+function wireMenu(ev, index, remove) {
   const wire = doc.routes.wires[index],
     now = chosenColour(doc, wire);
   const pick = (text, name, swatch) => ({
@@ -92,6 +120,8 @@ function wireMenu(ev, index) {
       () => wireDialog(index),
       wireSpec(doc, wire).awg ? `AWG ${wireSpec(doc, wire).awg}` : '',
     ),
+    '-',
+    remove,
   ]);
 }
 function wireDialog(index) {
@@ -219,7 +249,7 @@ function libraryMenu(at, id) {
     }),
     entry('Pinout and value', 'microchip', () => {
       panelFor = id;
-      setTab('part');
+      showPinout();
     }),
     '-',
     entry('Hide the parts library', 'puzzle', ACTS.library, 'Ctrl B'),

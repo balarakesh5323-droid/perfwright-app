@@ -96,7 +96,7 @@ const SETTINGS = [
   numberSetting('libraryWidth', 'Layout', 'Library width', 'In pixels. Its edge can be dragged too.', 318, 220, 520),
   numberSetting('panelWidth', 'Layout', 'Panel width', 'In pixels. Its edge can be dragged too.', 372, 260, 640),
   onOffSetting('toolbar', 'Layout', 'Tool row', 'Board size, views, routing and the circuit box under the title.'),
-  onOffSetting('steps', 'Layout', 'Progress strip', 'The steps from parts to testing, above the board.'),
+  onOffSetting('steps', 'Layout', 'Progress strip', 'The steps from parts to testing, above the board.', false),
   onOffSetting('statusbar', 'Layout', 'Status bar', 'Counts, errors and hints along the bottom.'),
   onOffSetting('zoombar', 'Layout', 'Zoom buttons', 'In the corner of the board. Ctrl+wheel zooms either way.'),
   ...[

@@ -1,6 +1,6 @@
 // Reads a KiCad netlist (Schematic Editor: File > Export > Netlist) and lays it out on perfboard.
 import { arrange, MOST_PARTS } from './arrange.mjs';
-import { allPins, keepManual, lookOf, newDoc, nextRef, unusedNet, withRoutes } from './doc.mjs';
+import { allPins, keepManual, lookOf, newDoc, nextRef, nameTaken, unusedNet, withRoutes } from './doc.mjs';
 import { relabel } from './copper.mjs';
 import { canGrow, resized } from './mounts.mjs';
 import { route } from './route.mjs';
@@ -234,8 +234,7 @@ function readDesign(source, cat) {
       });
       continue;
     }
-    const ref =
-      /^[A-Za-z]{1,6}\d{1,4}$/.test(c.ref) && !d.parts.some(p => p.ref === c.ref) ? c.ref : nextRef(d, cat, m.id);
+    const ref = /^[A-Za-z]{1,6}\d{1,4}$/.test(c.ref) && !nameTaken(d, '', c.ref) ? c.ref : nextRef(d, cat, m.id);
     const value =
       /^(res|cap|ind|pot|led|crystal|fuse)/.test(m.id) && !/^(R|C|L|LED|CP?)$/i.test(c.value) ? cleanText(c.value) : '';
     d.parts.push({ ref, id: m.id, x: 0, y: 0, rot: 0, ...(value ? { value } : {}), ...(c.uid ? { uid: c.uid } : {}) });
@@ -302,7 +301,7 @@ function renumber(old, parts) {
     if (q && q.ref !== p.ref) to.set(q.ref, p.ref);
   }
   const targets = new Set(to.values()),
-    used = new Set([...old.parts, ...parts].map(p => p.ref));
+    used = new Set([...old.parts, ...parts].flatMap(p => [p.ref, p.name]));
   renamed.push(...[...to].map(([from, now]) => `${from} is now ${now}`));
   // a part in the way, added by hand or gone from the netlist, moves to a free reference
   for (const p of old.parts) {
@@ -388,6 +387,8 @@ export function updateFromKicad(before, source, cat) {
     const { board, part } = place(doc, p, cat);
     doc = { ...doc, board, parts: [...doc.parts, part] };
   }
+  // a name given by hand gives way to a reference the netlist brings in
+  for (const p of doc.parts) if (p.name && nameTaken(doc, p.ref, p.name)) delete p.name;
   doc = relabel(doc, cat);
   let failed = [];
   // a board that had no copper yet is left without

@@ -11,7 +11,7 @@ function integrate(t, warning = '') {
     'wand-sparkles',
     'Added to your design',
     warning +
-      (made.capped ? note('warning', 'At most 8 of one part are added at a time.') : '') +
+      (made.capped ? note('warning', CAPPED) : '') +
       made.added.map(a => note('ok', esc(a))).join('') +
       (made.failed.length ? note('warning', `No room for: ${esc(made.failed.join(', '))}`) : '') +
       note('info', 'Undo takes it all back. Code you have written was not changed.'),

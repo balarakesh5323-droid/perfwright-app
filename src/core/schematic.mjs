@@ -1,5 +1,5 @@
 // The schematic as a picture: every part as a symbol, every connection as a named stub or a drawn wire.
-import { netMap, PITCH } from './doc.mjs';
+import { netMap, PITCH, nameOf } from './doc.mjs';
 import { isGround, isSupply } from './names.mjs';
 import { svg } from './draw.mjs';
 import { autoDrawn, sheetLayout, shownDrawing, symbolShape, turnPoint } from './sheet.mjs';
@@ -93,7 +93,7 @@ export function schematic(doc, cat, { columns = 4, min, mark = {}, edit = false 
     const def = cat.get(part.id),
       shape = symbolShape(part, cat),
       { x, y, turns } = layout.get(part.ref),
-      label = `${part.ref} ${part.value || def.name}`,
+      label = `${nameOf(part)} ${part.value || def.name}`,
       corners = [turnPoint(turns, shape.box.x0, shape.box.y0), turnPoint(turns, shape.box.x1, shape.box.y1)],
       box = {
         x0: Math.min(corners[0][0], corners[1][0]),

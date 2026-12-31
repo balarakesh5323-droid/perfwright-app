@@ -81,6 +81,7 @@ function build(doc, cat, block, [ox, oy]) {
     names.set(p.ref, ref);
     const copy = { ...shifted(clone(p), ox, oy), ref };
     delete copy.fixed; // a copy is new and free to be placed
+    delete copy.name; // and no two parts share a name
     d.parts.push(copy);
   }
   for (const p of d.parts) if (p.for && [...names.values()].includes(p.ref)) p.for = names.get(p.for);

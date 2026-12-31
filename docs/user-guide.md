@@ -134,8 +134,8 @@ Notes show on both sides of the board, and notes and tags are on the build step 
 | Lay a solder trace | `T`, then click hole after hole. `Esc` ends it |
 | Add a jumper wire | `J`, click the first end, click an empty hole for each corner, then click a pin or copper to finish. A second click on the same hole, or `Enter`, ends it there; `Backspace` takes a corner back |
 | Reroute a wire or trace | Click it, then drag it |
-| Change a wire's colour | Click or right-click a jumper and pick one. Jumpers on the same net change together |
-| Lock a wire | Click or right-click a jumper, **Lock wire**. Route, Clear routes and Remove all wires leave it. Delete and Erase still remove it, and so do Auto-place and a change of board type, which move the parts |
+| Change a wire's colour | Right-click a jumper (tap it on a touch screen) and pick one. Jumpers on the same net change together |
+| Lock a wire | Right-click a jumper, **Lock wire**. Route, Clear routes and Remove all wires leave it. Delete and Erase still remove it, and so do Auto-place and a change of board type, which move the parts |
 | Set wire thickness | Jumper menu, **Thickness and current…**. Checks warns when the current you give is more than that wire carries |
 | Measure a distance | Right-click the board, **Measure a distance**, then click two holes. `Esc` ends |
 | Remove copper | `E`, then click it |
@@ -601,6 +601,8 @@ On a Mac, use `Cmd` instead of `Ctrl`. Drag the inner edge of a side bar to chan
 Right-click to get a menu. On a part it rotates, duplicates, locks or removes it. On the empty board it has undo, the views, zoom and routing. On a part in the library or a panel tab it has what belongs to those. Anywhere else it ticks bars on and off, moves the parts library to the other side and resets the layout. Text boxes and the code editor keep the browser's own menu.
 
 The settings page covers the theme, text size, spacing and accent colour, which bars are shown and on which side, hole numbers and part names, Auto and the routing style, the code text size, reading build steps aloud, and the letter for each tool. Search it by any word. A line marks what you have changed, and the arrow beside it puts the default back. The JSON button shows everything as text that you can edit or copy to another computer.
+
+The progress strip is off until you turn it on under **Layout**. Right-click a part to **Rename** it; no two parts can share a name. In Code mode each board is a folder holding its program's files, and **Stop** ends a run while **Pause** only holds it. With **Erase** chosen, hold the button and sweep over everything you want gone.
 
 **Simple layout**, under Settings > Layout or the Layout menu, puts away the icon bar, progress strip, status bar and zoom buttons. It leaves your own choices as they were, so turning it off brings them back.
 

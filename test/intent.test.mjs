@@ -1,3 +1,6 @@
+import { newDoc } from '../src/core/doc.mjs';
+import { CAPPED } from '../src/core/intent.mjs';
+import { applyOps } from '../src/node/edit.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mentions, addParts, generate, lvs, sentenceDemo } from '../src/core/index.mjs';
@@ -30,4 +33,19 @@ test('a count can have two digits, and a value or a pin number is not a count', 
   assert.equal(mentions('add 8 LEDs').capped, undefined);
   for (const one of ['add a 5 volt relay', 'add a 5 v relay', 'add a 3 mm LED', 'a 220 ohm resistor', 'pin 13 LED'])
     assert.equal(count(one), 1, one);
+});
+
+test('a 3 mm LED is the 3 mm part', () => {
+  for (const said of ['add a 3 mm LED', 'two 3mm red LEDs'])
+    assert.ok(
+      mentions(said).parts.every(id => id === 'led-3mm'),
+      said,
+    );
+  assert.equal(mentions('two 3mm red LEDs').parts.length, 2);
+  assert.deepEqual(mentions('add 3 LEDs').parts, ['led-5mm', 'led-5mm', 'led-5mm']);
+});
+
+test('the command line says when it added fewer than asked for', () => {
+  const [{ result }] = applyOps({ cat, doc: newDoc(60, 60) }, [{ op: 'add_parts_from_text', text: 'add 10 LEDs' }]);
+  assert.equal(result.at(-1), CAPPED);
 });

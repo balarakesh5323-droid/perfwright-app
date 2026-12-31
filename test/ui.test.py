@@ -665,6 +665,8 @@ with sync_playwright() as p:
     # everything connected
     pg.click("#clear")
     pg.click("#gallery [data-x]")
+    # the strip is off unless switched on in the Layout settings
+    pg.evaluate("document.body.classList.remove('no-steps')")
     cur = lambda: pg.get_attribute("#flow [data-flow]", "data-flow")
     check("the progress bar starts with parts", cur() == "place")
     more(pg, "#demos")
@@ -2822,8 +2824,8 @@ with sync_playwright() as p:
     check("solder side: parts and pin names show", page.locator("#stage .pin-names").count() > 0)
     traces = "window.__pw.doc.routes.traces.length"
     before = page.evaluate(traces)
-    page.locator('#stage [data-c="trace:0"]').dispatch_event("click")
-    page.keyboard.press("Delete")
+    page.locator('#stage [data-c="trace:0"]').dispatch_event("contextmenu")
+    page.click("#ctx button:has-text('Remove')")
     check("solder side: a picked trace is deleted", page.evaluate(traces) == before - 1, (before, page.evaluate(traces)))
     page.locator('#stage [data-pin="R1.1"]').first.dispatch_event("click")
     check("solder side: a pin starts a connection", page.locator("#stage .pin-hl").count() == 1)

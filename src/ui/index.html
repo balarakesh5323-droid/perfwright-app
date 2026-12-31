@@ -123,17 +123,17 @@
           ><button id="vbot" title="Solder side" aria-pressed="false">
             <s data-ic="flip-horizontal-2"></s><span class="lbl">Solder side</span></button
           ><button id="vsch" title="Schematic" aria-pressed="false">
-            <s data-ic="workflow"></s><span class="lbl">Schematic</span>
-          </button>
+            <s data-ic="workflow"></s><span class="lbl">Schematic</span></button
+          ><i class="sep"></i
+          ><button
+            class="sq"
+            id="vspin"
+            title="Turn the view a quarter (O). F turns the board over."
+            aria-label="Turn the view"
+          >
+            <s data-ic="rotate-cw"></s></button
+          ><button id="v3d" title="3D view"><s data-ic="box"></s><span class="lbl">3D</span></button>
         </div>
-        <button
-          class="sq"
-          id="vspin"
-          title="Turn the view a quarter (O). F turns the board over."
-          aria-label="Turn the view"
-        >
-          <s data-ic="rotate-cw"></s></button
-        ><button id="v3d" title="3D view"><s data-ic="box"></s><span class="lbl">3D</span></button>
         <i class="sep"></i>
         <div class="grp">
           <select id="profile" aria-label="Routing style">
@@ -216,6 +216,8 @@
             <select id="cboard" aria-label="Board whose program is shown" hidden></select>
             <button id="crun" data-c="run" title="Compile and run (Ctrl+Enter)">Run</button
             ><button id="cpause" data-c="pause">Pause</button
+            ><button id="cstop" data-c="stop" title="Stop and reset the board">
+              <s data-ic="square"></s><span>Stop</span></button
             ><button id="cstep" data-c="step" title="Run one line"><s data-ic="redo-dot"></s><span>Step</span></button
             ><small id="cstate" role="status"></small
             ><button

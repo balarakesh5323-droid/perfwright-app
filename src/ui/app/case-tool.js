@@ -57,8 +57,8 @@ function casePanel() {
     ${parts.length ? '' : note('info', 'No part is on the case yet. Right-click a pot, jack or switch and choose Wire off board.')}
     ${parts.length && !warnings.length ? note('ok', 'Everything fits, as far as the known sizes go.') : warnings.join('')}
     ${facePictures()}${board}${parts.join('')}
-    <div class="row"><button data-case-arrange>${ic('layout-grid')}Arrange again</button></div>
-    <div class="row"><button class="primary" data-case-print>${ic('printer')}Print 1:1</button><button data-case-sheet>${ic('download')}Sheet (HTML)</button><button data-case-svg>${ic('download')}Drill template (SVG)</button></div>
+    <div class="row"><button data-case-arrange ${parts.length ? '' : 'disabled'}>${ic('layout-grid')}Arrange again</button></div>
+    <div class="row"><button class="primary" data-case-print ${parts.length ? '' : 'disabled'}>${ic('printer')}Print 1:1</button><button data-case-sheet ${parts.length ? '' : 'disabled'}>${ic('download')}Sheet (HTML)</button><button data-case-svg ${parts.length ? '' : 'disabled'}>${ic('download')}Drill template (SVG)</button></div>
     <p class="fine">x and y are measured from the middle of a face, seen from outside. Screw bosses inside the box and the threads of nuts are not modelled, so hold the parts to the box before drilling.</p>`;
 }
 
@@ -95,6 +95,7 @@ addTool('case', {
       const own = Object.entries(doc.enclosure.place).filter(([, at]) => at.d);
       let next = CASE.arrangeCase({ ...doc, enclosure: { ...doc.enclosure, place: {} } }, cat);
       for (const [ref, at] of own) next = CASE.placePart(next, ref, { d: at.d });
+      if (JSON.stringify(next.enclosure) === JSON.stringify(doc.enclosure)) return toast('Already arranged.');
       commit(next);
     } else if (e.target.closest('[data-case-print]'))
       printOut(new DOMParser().parseFromString(CASE.drillSheet(doc, cat, projectName()), 'text/html').body.innerHTML);

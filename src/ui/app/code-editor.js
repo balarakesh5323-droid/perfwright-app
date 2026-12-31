@@ -65,6 +65,7 @@ function runSketch() {
         { line: 1 },
       );
     const sketch = read(program(), languageName(), codeFiles());
+    stopped = false;
     codeWarnings = sketch.warnings;
     code = { name: 'Your sketch', sketch, source: codeStamp(), ref: brain().ref, Run: Run(), language: languageName() };
     simOn = true;
@@ -84,7 +85,9 @@ function drawBoards() {
   const boards = brainsOf(doc),
     pick = $('cboard');
   pick.hidden = boards.length < 2;
-  pick.innerHTML = boards.map(p => `<option value="${p.ref}">${p.ref} · ${esc(cat.get(p.id).name)}</option>`).join('');
+  pick.innerHTML = boards
+    .map(p => `<option value="${p.ref}">${esc(p.name || p.ref)} · ${esc(cat.get(p.id).name)}</option>`)
+    .join('');
   pick.value = brain()?.ref;
 }
 function pickBoard(ref) {
@@ -167,13 +170,14 @@ function drawCode() {
     .join('');
   $('cmsg').hidden = !msgs.length;
   const stale = code?.source !== codeStamp(),
-    running = !!nano?.hints && !codeError,
+    running = !!nano?.hints && !codeError && !stopped,
     halted = nano?.paused;
   $('crun').innerHTML = ic('play') + `<span>${running && !stale ? 'Restart' : 'Run'}</span>`;
   $('crun').classList.toggle('primary', stale || !running);
   $('cpause').innerHTML = ic(halted ? 'play' : 'pause') + `<span>${halted ? 'Continue' : 'Pause'}</span>`;
   $('cpause').disabled = !running;
   $('cstep').disabled = !running;
+  $('cstop').disabled = !running;
   $('cstate').textContent = codeError
     ? 'Has an error'
     : !running
@@ -320,6 +324,7 @@ function tickCode() {
 function codeAct(k) {
   if (k === 'run') return runSketch();
   if (k === 'close') return closeCode();
+  if (k === 'stop') return (stopSim(), drawCode());
   if (k === 'open') return $('inofile').click();
   if (k === 'pause') {
     if (nano.paused) {
@@ -424,7 +429,71 @@ $('csrc').addEventListener('keydown', e => {
     typeCode(next);
     t.setSelectionRange(start, start + next.length);
   };
-  if (e.key === 'Escape') {
+  const key = e.key.toLowerCase(),
+    // AltGr comes as Ctrl with Alt, and types brackets on many keyboards
+    mod = (e.ctrlKey || e.metaKey) && !e.altKey;
+  // the lines the selection touches: where they start and end
+  const block = () => {
+    const last = to > from && t.value[to - 1] === '\n' ? to - 1 : to,
+      at = t.value.indexOf('\n', last);
+    return [start, at < 0 ? t.value.length : at];
+  };
+  // writes over a stretch of the text, then selects
+  const put = (a, b, text, selA, selB = selA) => {
+    t.setSelectionRange(a, b);
+    typeCode(text);
+    t.setSelectionRange(selA, selB);
+  };
+  const pair = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'", '`': '`' }[e.key];
+  if (pair && from !== to && !mod) {
+    // a bracket or a quote typed over a selection goes round it
+    e.preventDefault();
+    put(from, to, e.key + t.value.slice(from, to) + pair, from + 1, to + 1);
+  } else if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+    e.preventDefault();
+    const [a, b] = block(),
+      text = t.value.slice(a, b),
+      up = e.key === 'ArrowUp';
+    if (e.shiftKey) {
+      // a copy above or below, and the selection stays with the one in that direction
+      const by = up ? 0 : text.length + 1;
+      put(a, b, text + '\n' + text, from + by, to + by);
+    } else if (up && a > 0) {
+      const prev = t.value.lastIndexOf('\n', a - 2) + 1,
+        other = t.value.slice(prev, a - 1);
+      put(prev, b, text + '\n' + other, from - other.length - 1, to - other.length - 1);
+    } else if (!up && b < t.value.length) {
+      const next = t.value.indexOf('\n', b + 1),
+        stop = next < 0 ? t.value.length : next,
+        other = t.value.slice(b + 1, stop);
+      put(a, stop, other + '\n' + text, from + other.length + 1, to + other.length + 1);
+    }
+  } else if (mod && e.shiftKey && key === 'k') {
+    e.preventDefault();
+    const [a, b] = block();
+    if (b < t.value.length) put(a, b + 1, '', a);
+    else put(Math.max(0, a - 1), b, '', t.value.lastIndexOf('\n', a - 2) + 1);
+  } else if (mod && (e.key === ']' || e.key === '[')) {
+    e.preventDefault();
+    lines(l => (e.key === '[' ? l.replace(new RegExp(`^ {1,${indent.length}}|^\\t`), '') : indent + l));
+  } else if (mod && key === 'l') {
+    e.preventDefault();
+    const [a, b] = block();
+    t.setSelectionRange(a, Math.min(b + 1, t.value.length));
+  } else if (mod && key === 'd') {
+    // the word under the cursor, then its next appearance
+    e.preventDefault();
+    if (from === to) {
+      const head = /\w*$/.exec(t.value.slice(0, from))[0],
+        tail = /^\w*/.exec(t.value.slice(from))[0];
+      t.setSelectionRange(from - head.length, from + tail.length);
+    } else {
+      const word = t.value.slice(from, to),
+        next = t.value.indexOf(word, to),
+        at = next < 0 ? t.value.indexOf(word) : next;
+      t.setSelectionRange(at, at + word.length);
+    }
+  } else if (e.key === 'Escape') {
     t.blur();
     return;
   }
@@ -462,6 +531,21 @@ $('csrc').addEventListener('keydown', e => {
     typeCode('');
   }
 });
+for (const kind of ['copy', 'cut'])
+  $('csrc').addEventListener(kind, e => {
+    const t = $('csrc'),
+      at = t.selectionStart;
+    if (at !== t.selectionEnd) return;
+    const a = t.value.lastIndexOf('\n', at - 1) + 1,
+      end = t.value.indexOf('\n', at),
+      b = end < 0 ? t.value.length : end + 1;
+    e.preventDefault();
+    e.clipboardData.setData('text/plain', t.value.slice(a, b).replace(/\n?$/, '\n'));
+    if (kind === 'cut') {
+      t.setSelectionRange(a, b);
+      typeCode('');
+    }
+  });
 $('code').addEventListener('click', e => {
   const act = e.target.closest('[data-c]')?.dataset.c,
     line = e.target.closest('[data-line]')?.dataset.line,

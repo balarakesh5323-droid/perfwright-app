@@ -311,3 +311,17 @@ test('an update keeps the colour and thickness of a net', () => {
     net = r.doc.nets.find(n => n.pins.includes(old.nets[0].pins[0]));
   assert.deepEqual([net.colour, net.awg], ['blue', 24]);
 });
+
+test('a netlist reference takes the place of a name given by hand', () => {
+  const old = built();
+  old.parts.find(p => p.ref === 'R1').name = 'C1';
+  const r = updateFromKicad(
+    old,
+    design([['R1', '1k', 'R'], lamp[1], ['C1', '100n', 'C']], [['SIG', 'R1.2 D1.2']]),
+    cat,
+  );
+  assert.deepEqual(
+    r.doc.parts.filter(p => p.name),
+    [],
+  );
+});
