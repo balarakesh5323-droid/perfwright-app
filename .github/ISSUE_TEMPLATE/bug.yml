@@ -1,30 +1,48 @@
 name: Bug
 description: Something does not work the way it should
+title: 'Bug: '
 labels: [bug]
 body:
+  - type: markdown
+    attributes:
+      value: One problem per issue. Please search the existing issues first.
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps
+      description: What did you do? Start from opening the app if you can.
+      placeholder: |
+        1. Open the 555 blinker demo
+        2. Drag R1 two holes to the right
+        3. ...
+    validations: { required: true }
   - type: textarea
     id: what
     attributes:
-      label: What happened?
-      description: What did you do, what did you expect, and what did you get?
+      label: What did you expect, and what happened?
     validations: { required: true }
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot
+      description: Drop a picture or a short recording here.
   - type: textarea
     id: project
     attributes:
       label: Project file
-      description: Use Export > Project JSON and drop the file here. GitHub wants it zipped or renamed to .txt. This is often all it takes to repeat a bug.
+      description: Use Export > Project JSON and drop the file here, renamed to .txt. This is often all it takes to repeat a bug.
   - type: input
     id: version
     attributes:
       label: Version
       description: Shown at the bottom right of the window.
-      placeholder: 1.29.0
+      placeholder: 3.6.2
     validations: { required: true }
   - type: dropdown
     id: where
     attributes:
       label: Where do you run it?
-      options: [Windows app, Linux app, macOS app, Browser]
+      options: [Browser, Windows app, Linux app, macOS app, Phone or tablet, Command line or MCP server]
     validations: { required: true }
   - type: input
     id: system

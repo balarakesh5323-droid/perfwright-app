@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: A question, or show what you built
+    url: https://github.com/cvcvka5/perfwright-app/discussions
+    about: Discussions are the place for these
   - name: If something goes wrong
     url: https://github.com/cvcvka5/perfwright-app/blob/main/docs/troubleshooting.md
     about: Common problems and what to do about them

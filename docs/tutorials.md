@@ -14,7 +14,7 @@ Each lesson stands alone and takes a few minutes. They all work in [the web app]
 1. Type `traffic light` in the box at the top right and press **Make**.
 2. Click **Code** at the top. A sketch for your wiring is already written.
 3. Press `Ctrl`+`Enter` to run it. The three LEDs light in turn.
-4. Change `500` in the sketch to `100`, and press `Ctrl`+`Enter` again. The lights change faster.
+4. Change `500` in the sketch to `100`, save with `Ctrl`+`S` and press `Ctrl`+`Enter` again. The lights change faster. A `*` beside the file name means it is not saved yet.
 5. Click the number of the line with `count++` to stop there. **Step** runs one line, **Variables** shows the values, **Continue** goes on.
 
 ![A sketch beside the board it drives](images/arduino.png)

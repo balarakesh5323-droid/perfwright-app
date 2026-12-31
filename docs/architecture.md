@@ -67,6 +67,8 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | File | Its job |
 |---|---|
 | `smart` | Snapping and auto-completion: drop a part and it arrives placed, powered and supported |
+| `intent` | Reads which parts a sentence asks for, and adds them to the design that is already there |
+| `multidemo` | Examples with two boards that talk to each other, each with its own program |
 | `hookup` | How parts are usually connected to a board |
 | `recipes` | Turns a sentence such as "555 blinker 2 Hz" into a circuit |
 | `demos` | The circuits in the gallery |
@@ -96,6 +98,8 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `review` | Estimates about a finished design: supply load, risky controller pins, and a score |
 | `explain` | Says in plain words what a part does in this circuit |
 | `flow` | Where a project stands: what is finished, what is wrong, and what to do next |
+| `ignore` | Findings the person has chosen not to hear about again |
+| `changes` | One line on what is different between two states of a board: what an undo step did |
 
 **Build and test**
 
@@ -119,7 +123,10 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `scene` | The board in three dimensions: solids in millimetres for the board, every part, the solder and the jumpers |
 | `camera` | The camera of the 3D view: it circles a point of the board |
 | `gltf` | Writes a 3D scene as a binary glTF 2.0 file (.glb): one node for each part, in metres |
-| `step` | Writes the assembled board as a STEP file: the board, a box for each body and each solder joint, for designing a case in CAD |
+| `step` | The assembled board as a STEP file, for drawing a case around it in CAD |
+| `datasheet` | The project as a datasheet: A4 pages as SVG drawn in millimetres, light so that printing costs little ink |
+| `pdfwrite` | A PDF of A4 pages for the datasheet export |
+| `update` | Which releases are newer than the running app, and their notes as safe HTML |
 | `footprint` | The footprint of one part as a sheet to print at true size: lay the module on it and see whether it fits |
 | `report` | The issue a user can file about a wrong pinout: a link that opens the form already filled in |
 | `schematic` | The schematic as a picture: every part as a symbol, every connection as a named stub or a drawn wire |
@@ -134,7 +141,6 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `sketch` | Writes an Arduino sketch with this board's pin numbers and a small test for what is wired to them |
 | `pystarter` | Writes a Python program with this board's pin numbers and a small test for what is wired to them |
 | `share` | Puts a project into a link and reads it back |
-| `update` | Which releases are newer than the running app, and their notes as safe HTML |
 
 **Simulate**
 
@@ -143,16 +149,11 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `sim` | Turns a document into the line format read by the Rust simulator in sim/ |
 | `chips` | Logic chips for the simulator: which functions each one consists of, and on which pins |
 | `boards` | The boards that run code in the simulator: their pins, levels and language |
-| `sources` | The extra files of a program: their names, and line numbers that say which file they are in |
+| `sources` | The extra files of a board's program: their names, and line numbers that also say which file they are in |
+| `together` | Several boards on one circuit and one clock |
+| `builtup` | Chips without code that are built up from the simulator's gates, switches and amplifiers |
 | `board` | A board wired into the circuit simulator |
 | `runner` | What every kind of code on a board needs, whatever its language: pins, signals that run by themselves, waiting, and stopping at a line |
-| `intent` | Reads which parts a sentence asks for and adds them to the open design |
-| `datasheet` | The pages of the PDF export, as drawings in millimetres |
-| `pdfwrite` | Writes a PDF from page pictures |
-| `pdf` | Asks for the project's details and saves the datasheet |
-| `multidemo` | Examples with two boards that talk to each other |
-| `ignore` | Findings the person chose not to hear about again |
-| `together` | Runs several boards on one circuit and one clock |
 | `mcu` | Runs a compiled Arduino sketch on an emulated ATmega328P (Arduino Nano, 16 MHz) wired into the circuit simulator |
 | `arduino` | Runs what compile.mjs made of a sketch, on the simulated board, one statement at a time if wanted |
 | `compile` | Turns an Arduino sketch into code for the machine in arduino.mjs |
@@ -164,7 +165,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `i2c` | I2C for the emulated Arduino: the bus, displays and clocks |
 | `sensors` | I2C sensors for the emulated Arduino, down to their registers, so code for the real chip reads them |
 | `expanders` | I2C chips with pins of their own on the board: port expanders, EEPROMs and converters, down to their registers |
-| `converters` | Chips that hand a measured number to the Arduino bit by bit on a clock: MCP3008, MAX6675, MAX31855, HX711, 25LC256 and ADC0804 |
+| `converters` | Converters and memory that trade bits with the Arduino: MCP3008, MAX6675, MAX31855, HX711, 25LC256 and ADC0804 |
 | `listeners` | Finds the model of a part that follows the levels on its pins: displays and converters |
 | `onewire` | Sensors that share one signal wire with the Arduino: DHT11, DHT22 and DS18B20 |
 | `lcd` | The HD44780 controller of character displays: takes bytes, keeps the letters |
@@ -172,7 +173,6 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `stepdrivers` | Stepper motor drivers with a STEP and a DIR pin: A4988 and DRV8825 |
 | `tft` | The controllers of colour displays on SPI: ST7735, ST7789 and ILI9341 |
 | `modules` | Sensor modules and relays without a chip that needs code: what their pins do, for the simulator |
-| `builtup` | Chips without code built up from the simulator's gates, switches and amplifiers: MAX485, MAX232, MCP2551, ICL7660, LM3914 |
 | `signals` | What the pins of a running board say: every change of a line, and the I2C, SPI and serial traffic on them as bytes |
 | `regulators` | Voltage regulators: how much input they need, how much current they give and how warm they get |
 | `plot` | Finds the numbers in serial output, so they can be drawn as curves |
@@ -225,23 +225,25 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `sheet-editor` | The schematic view: moving symbols, drawing wires and labels, and keeping both views on the same thing |
 | `demos` | Demo boards, the gallery, and building a circuit from a sentence |
 | `exports` | Everything that leaves the app as a file |
+| `files` | The project's file on disk: Ctrl S writes back to it, as in any desktop program |
+| `update` | Desktop app only: says when a newer release is out, with what changed |
+| `pdf` | The datasheet export: asks what to call the project, draws the pages and saves them as one PDF |
+| `modes` | Design, Code, Simulate, Build: what the whole window is for |
+| `busy` | The one progress bar for work that takes a while, with a Stop button |
+| `sheet-phone` | The schematic on a phone: one part at a time with a small map, the whole sheet, or the pins as text |
 | `print` | Printing at true size: a sheet goes into a part of the page that only the printer sees |
 | `view3d` | The 3D view: the board drawn with WebGL, turned by mouse, fingers or keys, and saved as a picture or a .glb |
 | `checks-panel` | The Checks panel: can this be soldered, and what is wrong |
 | `part-panel` | The Part panel: what the chosen part is, what it does in this circuit, and its pins |
 | `case-parts` | Parts on the case, on the page: moving one off the board and back, its leads, and dragging their pads |
 | `nets-panel` | The Nets panel: rename nets and take pins off them |
-| `smart-tools` | The tools on the Tools tab that work at once: placement, routing and estimates |
-| `optimise-panel` | The tool on the Tools tab that searches for a smaller layout: runs it, shows what it found, and applies it |
+| `smart-tools` | The Smart tools that work at once: placement, routing and estimates |
+| `optimise-panel` | The Smart tool that searches for a smaller layout: runs it, shows what it found, and applies it |
 | `render` | Draws the whole page from the document |
 | `view` | Which side of the board is shown, and drawing on top of it |
 | `speech` | Reads build steps aloud, for when both hands and both eyes are on the board |
 | `build` | Build: the soldering and test steps, one at a time |
-| `live-parts` | What a part is doing, drawn on it while the circuit runs |
-| `busy` | the shared progress bar with Stop |
-| `sheet-phone` | the schematic on a phone: one part, the whole sheet, or a pin list |
-| `changes` | one line on what differs between two states of a board |
-| `modes` | Design, Code, Simulate and Build |
+| `live-parts` | What a part is doing, drawn on the part itself while the circuit runs |
 | `simulate` | Simulate: runs the circuit, draws what lights, moves and sounds, and feeds the scope |
 | `meter` | What a good board reads on each net, and what the user has measured |
 | `fault-finder` | The fault finder: names the fault that explains the readings |
@@ -251,7 +253,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `trust` | What a part's numbers can be trusted for: the datasheet mark, your own measurements, the footprint sheet and reports |
 | `board-settings` | Settings: the dimensions of the board and of the parts on it, to fit what is on the desk |
 | `blocks` | Several parts at once, and groups kept as reusable blocks |
-| `progress` | The next-step line above the board |
+| `progress` | The progress bar above the board |
 | `trace` | Pointing at a pin or a net name lights up everything on that net |
 | `live-voltages` | Copper coloured by voltage, and the label at the probed pin |
 | `chart` | Draws curves with a scale, for the scope and for numbers from the serial port |
@@ -274,11 +276,10 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `commands` | Command search (Ctrl+K): every action by name |
 | `keyboard` | Every keyboard shortcut, and the list that explains them |
 | `part-menu` | The menu on a right click: on a part, the board, a part in the library, a panel tab, or anywhere else |
-| `files` | The project's file on disk: Ctrl S writes back to it |
-| `update` | Desktop app only: the notice about a newer release |
+| `measure` | The ruler: two clicks on the board give the distance between two holes |
+| `tour` | The first-run tour: four cards over the board that point at where to add parts, wire, check and build |
 | `share` | Share a board as a link, and look at a board someone sent as one |
 | `offline` | The hosted copy stays in the browser, so it opens without a network and can be installed |
-| `tour` | The first-run tour: four cards that point at where to add parts, wire, check and build |
 | `start` | Opens the last board and draws the page for the first time |
 <!-- end -->
 

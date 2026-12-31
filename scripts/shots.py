@@ -83,6 +83,18 @@ with sync_playwright() as p:
         pg.keyboard.press("Escape")
     pg.wait_for_timeout(500)
     frame(1200)
+    # drag a resistor away: its wires are laid again on the way
+    box = pg.locator('#stage g[data-ref="R1"] .hit').bounding_box()
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    pg.mouse.move(x, y)
+    pg.mouse.down()
+    for k in range(1, 7):
+        pg.mouse.move(x, y + k * box["height"] * 0.45)
+        pg.wait_for_timeout(100)
+        frame(250)
+    pg.mouse.up()
+    pg.wait_for_timeout(400)
+    frame(1200)
     mode(pg, "code")
     if pg.locator('[data-code="edit"]').count():
         pg.click('[data-code="edit"]')
@@ -108,7 +120,8 @@ with sync_playwright() as p:
     pg.keyboard.press("Escape")
     tab(pg, "checks")
     pg.click("#vsch")
-    pg.wait_for_timeout(300)
+    pg.click('[data-sheet-do="tidy"]')
+    pg.wait_for_timeout(3000)
     save(pg, "schematic")
     pg.click("#vtop")
     tab(pg, "guide")

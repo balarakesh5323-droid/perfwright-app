@@ -30,6 +30,10 @@
 
 **Why does a part say "not simulated"?** It has no model, so results around it are incomplete.
 
+**Why does my change not show when I run?** Run uses the saved code. Press `Ctrl`+`S` first; a `*` beside the file name means it is not saved.
+
+**Why did two parts get connected when I put them close?** A part one hole from a pin is joined to it. Switch that off with the chain button above the board (on a phone, **Join touching pins** in the board's menu), or hold `Alt` while you let go. **Undo** takes a join back.
+
 **Can it upload to my real board?** For a Pico with MicroPython, the experimental [Live bench](user-guide.md#live-bench-experimental) can run your program over USB. It has not been tried on a real board yet. Arduino sketches are uploaded with the Arduino IDE.
 
 ## Files and safety

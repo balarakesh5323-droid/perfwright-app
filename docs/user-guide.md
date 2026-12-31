@@ -65,6 +65,10 @@ Search the library by name, pin or type, in any word order. Click a part and the
 
 A part placed or dragged by hand stays where you put it, also with its body or some pins past the edge, so a module can hang over the side or be wired from outside the board. A hanging pin that a net needs is a warning on perfboard and an error on a breadboard. Turning a part keeps it where it is when there is room, and otherwise moves it to the nearest free place.
 
+Wires go with a part you move. On a board that has been routed, the copper is laid again while you drag, in the routing style chosen beside **Route**; where solder bridges cannot get through, the router uses jumpers. A wire you laid by hand keeps its end on the pin it was on.
+
+A part put one hole from another pin is joined to it. The chain button beside **Auto** switches that off, and holding `Alt` while you let go keeps the pins apart just that once. Parts already joined stay joined when you move them; **Undo** takes the join back.
+
 **Auto** is off until you turn it on, so a part lands where you put it and nothing else changes. With Auto on, a dropped part snaps to a free spot and gets what it needs: supply, ground, a resistor for an LED, a capacitor for a chip, pull-ups for I2C. If an Arduino or Pico is on the board, its pins are used. The board grows when a part does not fit. Auto assumes 5 V unless the part is marked 3.3 V, so check the supply before you solder.
 
 ![A dropped LED with its resistor and supply added](images/auto-drop.png)
@@ -135,6 +139,7 @@ Notes show on both sides of the board, and notes and tags are on the build step 
 | Add a jumper wire | `J`, click the first end, click an empty hole for each corner, then click a pin or copper to finish. A second click on the same hole, or `Enter`, ends it there; `Backspace` takes a corner back |
 | Reroute a wire or trace | Click it, then drag it |
 | Change a wire's colour | Right-click a jumper (tap it on a touch screen) and pick one. Jumpers on the same net change together |
+| Colour a wire to a part off the board | Right-click the wire or its pad (tap the wire on a touch screen) |
 | Lock a wire | Right-click a jumper, **Lock wire**. Route, Clear routes and Remove all wires leave it. Delete and Erase still remove it, and so do Auto-place and a change of board type, which move the parts |
 | Set wire thickness | Jumper menu, **Thickness and current…**. Checks warns when the current you give is more than that wire carries |
 | Measure a distance | Right-click the board, **Measure a distance**, then click two holes. `Esc` ends |
@@ -165,7 +170,7 @@ A board you have not arranged is drawn by itself, with the name of the net at ev
 | Name a net at a pin | `N` or **Label**, click the pin, type the name. The same name elsewhere is the same net, and `GND` and `VCC` draw their symbols |
 | Rename a net | Click one of its wires and type the new name |
 | Delete a wire or label | Click it and press `Del` or the bin |
-| Let the program place the symbols again | **Arrange automatically** |
+| Tidy the drawing: connected parts side by side | **Tidy up** (below the schematic); **Undo** puts it back |
 
 Deleting a wire disconnects what it joined, unless something else still joins it: another wire, or a label at both ends. Deleting a label takes the pin, and what is wired to it, off that net.
 
@@ -344,7 +349,7 @@ Pins wired between boards carry their level and PWM to the other side. A board m
 
 ### More than one file
 
-A program starts as `sketch.ino` or `main.py`. **+** above the editor adds a file for the board that is shown, and the file that is open has **Rename** and **Delete**. Arduino boards take `.h`, `.cpp`, `.c` and `.ino` files; Python boards take `.py` files.
+A program starts as `sketch.ino` or `main.py`. **+** above the editor adds a file for the board that is shown, and the file that is open has **Rename** and **Delete**. Right-clicking the board or a file in the list on the left does the same. Arduino boards take `.h`, `.cpp`, `.c` and `.ino` files; Python boards take `.py` files.
 
 `#include "motor.h"` and `import motor` find them. In a sketch, `.cpp`, `.c` and `.ino` files are part of the program without being included, a header goes in once, and all of them are compiled together. Names from your other files are suggested while you type, and after `#include` the list shows your headers or the libraries. **Open a file with code** adds a header, a `.c` or `.cpp` file, or a module your program imports as a new file; a sketch or script replaces the main program, and a file with the name of one you have replaces that one. Folders are not supported. **Bench** writes the `.py` files to a real board too, and asks first. From the command line, `set_program` takes `file` to write one of them; empty `code` removes it.
 
@@ -354,13 +359,20 @@ With an Arduino Nano on the board, choose **Write code**. An editor opens under 
 
 | To | Do this |
 |---|---|
-| Run what you typed | **Run**, or `Ctrl` `Enter` |
+| Save the file | `Ctrl` `S`, or **Save** on a phone. A `*` marks a file that is not saved |
+| Run the saved code | **Run**, or `Ctrl` `Enter` |
 | Stop at a line | Click its line number. Click again to remove the mark |
 | Go on, or run one line | **Continue**, **Step** |
 | Look at values | **Variables**, beside **Serial** |
 | See printed numbers as curves | **Plot**. `Serial.print("temp:")` before a number names its curve |
 | Turn lines into comments | `Ctrl` `/` |
+| Brackets and quotes | They close themselves. Type one over a selection to put it round it |
+| Move or copy a line | `Alt` `Up` or `Down`, with `Shift` to copy. `Ctrl` `Shift` `K` deletes it |
+| Select a line, or the next same word | `Ctrl` `L`, `Ctrl` `D` |
+| Indent or take back | `Tab` and `Shift` `Tab`, or `Ctrl` `]` and `[` |
 | Get names and help while typing | Type two letters, a dot or `(`. `Enter` or `Tab` takes a name, `Esc` closes the list, `Ctrl` `Space` opens it |
+
+**Run**, the simulator and every export use the saved code, so save first. The code is checked when you save, not while you type. Text that is not saved is kept on this computer if you close the tab, and the browser asks before it closes. The desktop app keeps it too, without asking.
 
 Where a function wants a pin, the list shows the pins you have wired and the part on each.
 
@@ -397,7 +409,7 @@ A device answers only when it is wired to A4 and A5 and has power, so this also 
 
 #### Displays, sensors and motors
 
-Displays work on any pins as well: character LCDs with four or eight data wires, the TM1637 clock display, an 8 x 8 matrix with a MAX7219, a bare MAX7219 scanning a seven-segment display (with its resistor from ISET to the supply), and seven-segment digits driven directly or one after the other. So do the line chips MAX485, MAX232 and MCP2551, the ICL7660 voltage inverter, the LM3914 bar driver and the CD4060 counter with its own oscillator. The trimmer on an LCD's contrast pin fades the letters in and out as on a real one. On your own board, turn it until they show. While the circuit runs, a change to the code takes effect when you stop typing. The AS5600, HMC5883L and TCS34725 boards answer on I2C.
+Displays work on any pins as well: character LCDs with four or eight data wires, the TM1637 clock display, an 8 x 8 matrix with a MAX7219, a bare MAX7219 scanning a seven-segment display (with its resistor from ISET to the supply), and seven-segment digits driven directly or one after the other. So do the line chips MAX485, MAX232 and MCP2551, the ICL7660 voltage inverter, the LM3914 bar driver and the CD4060 counter with its own oscillator. The trimmer on an LCD's contrast pin fades the letters in and out as on a real one. On your own board, turn it until they show. While the circuit runs, a change to the code takes effect when you save it. The AS5600, HMC5883L and TCS34725 boards answer on I2C.
 
 Colour displays on SPI (ST7735, ST7789 and ILI9341) show what the program draws, the way up it draws it, from a sketch, a `.hex` file or a Python program that sends the bytes itself. The commands that start the display go over the pins one bit at a time, so a wrong wire is found and named. After that the pixels go to the display directly, because the circuit cannot be solved a million times per picture: the clock and data pins stand still, but the time passes as on a real board. The 1.8 inch ST7735 module is the kind with a black tab. If your colours are swapped or the picture is two dots off on the real one, try `INITR_GREENTAB` or `INITR_REDTAB`. Reading from these displays, touch and SD card slots are not simulated.
 

@@ -1,5 +1,6 @@
 name: Part missing or wrong
 description: A pinout, size or name is wrong, or a part is not in the library
+title: 'Part: '
 labels: [parts]
 body:
   - type: input

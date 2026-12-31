@@ -4,22 +4,46 @@ Thank you for helping. Small things count: a wrong pinout, a missing part, a con
 
 ## Ways to help
 
-| I want to | Go to |
+| I want to | Do this |
 |---|---|
-| Report a bug or a wrong pinout | [New issue](https://github.com/cvcvka5/perfwright-app/issues/new/choose) |
+| Report a bug | [Bug form](https://github.com/cvcvka5/perfwright-app/issues/new?template=bug.yml) |
+| Report a wrong pinout or a missing part | [Part form](https://github.com/cvcvka5/perfwright-app/issues/new?template=part.yml), or **Report wrong pinout** on the part in the app |
+| Suggest a feature | [Idea form](https://github.com/cvcvka5/perfwright-app/issues/new?template=feature.yml). Wait for a reply before you build it |
+| Fix a sentence in the documentation | [Without installing anything](#fix-a-sentence-without-installing-anything) |
 | Add or fix a part, no programming needed | [Adding parts](docs/adding-parts.md) |
-| Improve the documentation | Edit the file and open a pull request |
-| Fix a bug | Open a pull request. Mention the issue if there is one |
-| Add a feature | Open an issue first, so we agree on it before you spend time |
+| Change code | [Your first pull request](#your-first-pull-request) |
 
-Issues labelled `good first issue` are a good start.
+Issues labelled [good first issue](https://github.com/cvcvka5/perfwright-app/labels/good%20first%20issue) are a good start.
+
+## Reporting a problem
+
+1. Search the [open and closed issues](https://github.com/cvcvka5/perfwright-app/issues?q=is%3Aissue) first.
+2. One problem in one issue.
+3. Say what you did, step by step, what you expected and what happened.
+4. Attach the project (**Export > Project JSON**, renamed to `.txt`) and a screenshot if something looks wrong.
+
+Security problems go [privately](SECURITY.md), not in an issue.
+
+## Fix a sentence without installing anything
+
+Open the file on GitHub, press the pencil, make the change, and press **Propose changes**. GitHub makes the fork and
+the pull request for you.
+
+## Your first pull request
+
+1. Fork the repository and clone your fork.
+2. Make a branch: `git switch -c fix-short-name`.
+3. [Set up](#set-up) and make the change. Add a test that fails without it.
+4. Run `npm run check`. It takes a while; `node --test test/name.test.mjs` runs one file while you work.
+5. Push the branch and open a pull request. Fill in the template. A draft is fine if you want an early opinion.
+6. The same checks run on GitHub. Push more commits to the same branch to fix what fails.
 
 ## Set up
 
 You need [Node.js](https://nodejs.org) 22 or later and [Rust](https://rustup.rs) 1.92 or later. Linux, Windows and macOS all work.
 
 ```sh
-git clone https://github.com/cvcvka5/perfwright-app.git
+git clone https://github.com/YOUR-NAME/perfwright-app.git
 cd perfwright-app
 npm ci
 rustup target add wasm32-unknown-unknown
@@ -79,7 +103,8 @@ Before you add something, search for it. If the rule exists, use it from there. 
 - Describe changes a user notices under `## [Unreleased]` in `CHANGELOG.md`.
 - Part data needs a link to the maker's datasheet.
 - Add a screenshot when the look changes.
-- Use a commit message that says what the change does: "Check that capacitors are rated for their net".
+- Use a commit message that says what the change does: "Check that capacitors are rated for their net". No prefixes
+  needed. Keep unrelated changes out, formatting of other files included.
 
 Plain JavaScript, no new runtime dependencies without discussion, comments that say why.
 

@@ -27,6 +27,8 @@ const LAYERS = {
   ],
   Design: [
     'smart',
+    'intent',
+    'multidemo',
     'hookup',
     'recipes',
     'demos',
@@ -46,7 +48,7 @@ const LAYERS = {
     'wokwi',
     'zip',
   ],
-  Judge: ['checks', 'decoupling', 'limits', 'review', 'explain', 'flow'],
+  Judge: ['checks', 'decoupling', 'limits', 'review', 'explain', 'flow', 'ignore', 'changes'],
   'Build and test': ['guide', 'breadguide', 'soldering', 'cutlist', 'measure', 'bench', 'tolerance', 'photo'],
   'Show and export': [
     'art',
@@ -54,6 +56,10 @@ const LAYERS = {
     'scene',
     'camera',
     'gltf',
+    'step',
+    'datasheet',
+    'pdfwrite',
+    'update',
     'footprint',
     'report',
     'schematic',
@@ -73,6 +79,9 @@ const LAYERS = {
     'sim',
     'chips',
     'boards',
+    'sources',
+    'together',
+    'builtup',
     'board',
     'runner',
     'mcu',
@@ -120,6 +129,9 @@ const LAYERS = {
     'codehelp',
   ],
 };
+const listed = new Set(Object.values(LAYERS).flat());
+const unlisted = fs.readdirSync(root + 'src/core').filter(f => f !== 'index.mjs' && !listed.has(f.slice(0, -4)));
+if (unlisted.length) throw new Error(`Add to LAYERS in scripts/docs.mjs: ${unlisted.join(', ')}`);
 const job = file => {
   const line = fs.readFileSync(root + file, 'utf8').split('\n')[0];
   return line.slice(3).split('. ')[0].replace(/\.$/, '');
